@@ -142,6 +142,7 @@ function onTap(button, action) {
 // Three controls only: Glide, Sign off, Exit.
 const reader = $("reader");
 const stage = $("doc");
+stage.addEventListener("animationend", (e) => { if (e.target === stage) stage.classList.remove("fly"); });
 let paras = [];
 let bulletproof = false;
 
@@ -591,5 +592,9 @@ function render({ title, paragraphs, highlights, questions = [] }, withSignOff) 
   };
   update();
   placeCamera();
+  // The flight over the sheet, once per opening.
+  stage.classList.remove("fly");
+  void stage.offsetWidth;
+  stage.classList.add("fly");
   setTimeout(atEnd, 300); // a document that fits the screen is already at its end
 }

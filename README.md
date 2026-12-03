@@ -20,6 +20,8 @@ that change once a minute.
 
 There are three buttons at the bottom:
 
+- Opening a document starts with a two-second flight over the glass sheet, from far off down
+  onto the first lines. The sheet is narrow, so the photograph shows on both sides.
 - **Glide / Stop** scrolls for you at a speed that follows the relief: quick
   over ordinary text, slow on main points, slowest on red. Space also toggles it.
 - **Sign off** (shown once you reach the end of the

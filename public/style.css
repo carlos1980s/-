@@ -257,8 +257,7 @@ body .w.critical.signed { --k: var(--ok); --H: 8px; background: linear-gradient(
 .counts { display: flex; flex-wrap: wrap; gap: 6px 18px; margin-top: 16px; font-size: 13.5px; font-weight: 550; color: var(--muted); }
 .counts span { display: inline-flex; align-items: center; gap: 7px; }
 .counts .dot { width: 9px; height: 9px; }
-article { animation: land-in .6s cubic-bezier(.2, .8, .3, 1); }
-@keyframes land-in { from { opacity: 0; transform: scale(.96); } }
+
 
 /* The three controls */
 .bar {
@@ -373,3 +372,26 @@ body .w.critical.signed.unclear { --k: 168, 150, 235; color: #2a1f5c; box-shadow
 .tick.done.aside { background: radial-gradient(circle at 34% 22%, #fff 0 14%, #e4dcff 40%, #b3a2ee 80%, #9884e0); }
 .tick.done.aside::before { left: 50%; top: 50%; width: 8px; height: 8px; margin: -4px 0 0 -4px; border: 0; border-radius: 50%; background: #3b2a8c; transform: none; }
 .explainer-more:disabled { opacity: .5; }
+
+/* The glass is a narrow sheet, so the photograph shows on both sides of it. */
+#doc { max-width: 720px; margin: 0 auto; }
+@media (max-width: 900px) { #doc { margin: 0 16px; } }
+
+/* Opening a document: a quick flight over the sheet. It is first seen from far off, lying almost
+   flat over the landscape, then the reader comes down onto the first lines. */
+#doc.fly { animation: fly-over 2.4s cubic-bezier(.45, .05, .2, 1) both; }
+@keyframes fly-over {
+  0% { opacity: 0; transform: translateY(-9vh) translateZ(-3400px) rotateX(76deg); }
+  14% { opacity: 1; }
+  100% { opacity: 1; transform: translateY(0) translateZ(0) rotateX(25deg); }
+}
+@media (max-width: 900px), (hover: none), (any-pointer: coarse) {
+  /* Without perspective the distance is drawn as size. */
+  #doc.fly { animation-name: fly-over-flat; }
+  @keyframes fly-over-flat {
+    0% { opacity: 0; transform: translateY(-7vh) scale(.36) rotateX(76deg) scaleY(1.1034); }
+    14% { opacity: 1; }
+    100% { opacity: 1; transform: translateY(0) scale(1) rotateX(25deg) scaleY(1.1034); }
+  }
+}
+@media (prefers-reduced-motion: reduce) { #doc.fly { animation: none; } }
