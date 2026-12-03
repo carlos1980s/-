@@ -31,12 +31,12 @@ body[data-view="reader"] .sky i, body[data-view="start"] .sky i { opacity: 0; }
 @media (prefers-reduced-motion: reduce) { .sky i, .skeleton span { animation: none !important; } }
 
 /* Far behind the reader: quiet photographs, mostly white. Each section has its own. */
-.scene { position: fixed; inset: 0; z-index: -1; opacity: 0; transition: opacity 1s; pointer-events: none; background: #5c6470; }
+.scene { position: fixed; inset: 0; z-index: -1; opacity: 0; transition: opacity 1s; pointer-events: none; background: #1d2a4d; }
 body[data-view="reader"] .scene, body[data-view="start"] .scene { opacity: 1; }
-.scene img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 100%; opacity: 0; transition: opacity 3s; filter: saturate(1.15) brightness(.5); }
+.scene img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 100%; opacity: 0; transition: opacity 3s; filter: saturate(1.7) contrast(1.1) brightness(.62); }
 .scene img.on { opacity: 1; }
 /* Keep the top of the screen white so headings stay clean. */
-.scene::after { content: ""; position: absolute; inset: 0; background: linear-gradient(rgba(255, 255, 255, .7) 4%, rgba(255, 255, 255, .45) 20%, rgba(255, 255, 255, 0) 40%); }
+.scene::after { content: ""; position: absolute; inset: 0; background: linear-gradient(rgba(255, 255, 255, .6) 3%, rgba(255, 255, 255, .28) 16%, rgba(255, 255, 255, 0) 34%), linear-gradient(165deg, rgba(28, 52, 120, .5), rgba(60, 40, 110, .42) 55%, rgba(120, 60, 90, .34)); }
 
 /* Top bar */
 .top { display: flex; align-items: center; justify-content: space-between; padding: 14px 28px; position: sticky; top: 0; z-index: 5; background: var(--bar); backdrop-filter: blur(18px) saturate(1.4); -webkit-backdrop-filter: blur(18px) saturate(1.4); }
@@ -150,8 +150,7 @@ button:disabled { opacity: .4; cursor: default; }
 
 /* The relief: the page lies tilted in space and the text that matters rises out of it. */
 article { perspective: 2200px; font-size: 18px; line-height: 2.5; }
-#doc { transform-style: preserve-3d; touch-action: pan-y; cursor: grab; user-select: none; -webkit-user-select: none; transform: scale(var(--zoom, 1)) rotateX(25deg); transition: transform .6s cubic-bezier(.2, .8, .3, 1); }
-#doc.dragging { transition: none; cursor: grabbing; }
+#doc { transform-style: preserve-3d; user-select: none; -webkit-user-select: none; transform: rotateX(25deg); }
 #doc::before {
   content: ""; position: absolute; inset: 30px 10px -10px; border-radius: 60px; transform: translateZ(-90px);
   background: rgba(40, 60, 110, .06); filter: blur(34px);
@@ -296,7 +295,7 @@ article { animation: land-in .6s cubic-bezier(.2, .8, .3, 1); }
 @media (max-width: 900px) {
   .reader { padding: 0 10px 140px; }
   .intro { padding: 20px 6px 22px; }
-  article { font-size: 17px; line-height: 2.3; perspective: 1100px; }
+  article { font-size: 17px; line-height: 2.3; perspective: 1500px; } /* gentle enough that the lines nearest the reader still fit the screen */
   .region { padding: 26px 18px 20px; }
   body:not(.hide-critical) .w.critical { --H: 20px; }
   body:not(.hide-main) .w.main { --H: 9px; }
@@ -328,3 +327,4 @@ body[data-view="start"] .start-side .primary { background: #fff; color: var(--in
 body[data-view="start"] .bp-row { background: rgba(255, 255, 255, .12); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .4); backdrop-filter: blur(3px); -webkit-backdrop-filter: blur(3px); }
 body[data-view="start"] .bp-row .switch-text strong { color: #fff; }
 body[data-view="start"] .demo { background: rgba(var(--main), .85); color: #3a2c00; }
+.counts { color: rgba(255, 255, 255, .9); text-shadow: 0 1px 6px rgba(10, 14, 28, .5); }
