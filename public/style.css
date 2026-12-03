@@ -252,7 +252,6 @@ body .w.critical.signed { --k: var(--ok); --H: 8px; background: linear-gradient(
 .reader { max-width: 980px; margin: 0 auto; padding: 0 28px 150px; }
 .intro { padding: 34px 0 30px; }
 .intro h1 { font: 400 clamp(32px, 4.6vw, 56px)/1.04 var(--serif); letter-spacing: -.02em; overflow-wrap: anywhere; margin-bottom: 14px; }
-.summary { font-size: 17px; line-height: 1.6; color: rgba(21, 23, 43, .78); max-width: 680px; }
 .counts { display: flex; flex-wrap: wrap; gap: 6px 18px; margin-top: 16px; font-size: 13.5px; font-weight: 550; color: var(--muted); }
 .counts span { display: inline-flex; align-items: center; gap: 7px; }
 .counts .dot { width: 9px; height: 9px; }
@@ -296,7 +295,6 @@ article { animation: land-in .6s cubic-bezier(.2, .8, .3, 1); }
 @media (max-width: 900px) {
   .reader { padding: 0 10px 140px; }
   .intro { padding: 20px 6px 22px; }
-  .summary { font-size: 16px; }
   article { font-size: 17px; line-height: 2.3; perspective: 1100px; }
   .region { padding: 26px 18px 20px; }
   body:not(.hide-critical) .w.critical { --H: 20px; }

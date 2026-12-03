@@ -363,11 +363,10 @@ function buildPage(paragraphs, highlights, notes) {
 }
 
 // ---- Render a pre-read ------------------------------------------------------
-function render({ title, summary, paragraphs, highlights, questions = [] }, withSignOff) {
+function render({ title, paragraphs, highlights, questions = [] }, withSignOff) {
   bulletproof = withSignOff;
   $("signoff").hidden = true; // appears at the end of the document
   $("title").textContent = title;
-  $("summary").textContent = summary;
   setZoom(1);
   glide.stopped.clear();
   $("toast").hidden = true;
