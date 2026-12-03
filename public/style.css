@@ -757,3 +757,16 @@ body[data-view="start"] .lede { color: rgba(21, 23, 43, .86); text-shadow: 0 1px
 body[data-view="start"] .lede { color: rgba(21, 23, 43, .92); text-shadow: 0 1px 0 rgba(255, 255, 255, .6), 0 0 12px rgba(255, 255, 255, .55); }
 .label { color: rgba(21, 23, 43, .8); text-shadow: 0 1px 0 rgba(255, 255, 255, .55), 0 0 10px rgba(255, 255, 255, .5); }
 .claim { text-shadow: 0 1px 0 rgba(255, 255, 255, .6), 0 0 14px rgba(255, 255, 255, .5); }
+
+/* The document sheet, over 50% more see-through: half the white and half the blur. A soft light halo behind the letters keeps them readable over rock and water. */
+.region::before {
+  background:
+    url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='180' height='180'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 .55 0'/></filter><rect width='180' height='180' filter='url(%23n)' opacity='.4'/></svg>"),
+    linear-gradient(115deg, transparent 30%, rgba(255, 255, 255, .16) 40%, transparent 50%),
+    linear-gradient(165deg, rgba(255, 255, 255, .38), rgba(255, 255, 255, .32) 60%, rgba(255, 255, 255, .36));
+  backdrop-filter: blur(11px) saturate(1.15) brightness(1.1); -webkit-backdrop-filter: blur(11px) saturate(1.15) brightness(1.1);
+}
+#doc p { color: rgba(16, 18, 36, .94); text-shadow: 0 1px 0 rgba(255, 255, 255, .75), 0 0 10px rgba(255, 255, 255, .7), 0 0 22px rgba(255, 255, 255, .45); }
+#doc p.focus { color: #0d0f22; }
+.w.critical, .w.main { text-shadow: none; }
+body:not(.hide-background) .w.background { background: rgba(var(--background), .34); color: #1d4290; }
