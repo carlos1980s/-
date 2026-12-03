@@ -5,7 +5,7 @@ import Anthropic from "@anthropic-ai/sdk";
 import {
   paragraphsFromText, paragraphsFromPdf, paragraphsFromDocx, paragraphsFromUrl, segment,
 } from "./lib/extract.js";
-import { analyze, demoAnalyze } from "./lib/analyze.js";
+import { analyze, demoAnalyze, explain } from "./lib/analyze.js";
 
 const DEMO = process.env.PREREAD_DEMO === "1";
 const app = express();
@@ -85,6 +85,25 @@ app.post("/api/preread", upload.single("file"), async (req, res) => {
       error = "No Anthropic API key is set. Add ANTHROPIC_API_KEY to the .env file.";
     }
     res.status(status).json({ error });
+  }
+});
+
+// "I don't understand": a plain-words explanation of one red passage. The page
+// sends the passage and the paragraph around it; nothing is kept on the server.
+app.post("/api/explain", express.json({ limit: "200kb" }), async (req, res) => {
+  try {
+    const clip = (v, n) => (typeof v === "string" ? v.trim().slice(0, n) : "");
+    const passage = clip(req.body?.passage, 4000);
+    if (!passage) return res.status(400).json({ error: "No passage to explain." });
+    const input = { passage, context: clip(req.body?.context, 8000), note: clip(req.body?.note, 600), purpose: clip(req.body?.purpose, 600) };
+    const explanation = DEMO
+      ? `Demo mode: the AI would explain this passage in plain words here.${input.note ? ` Why it was flagged: ${input.note}` : ""}`
+      : await explain(input);
+    res.json({ explanation });
+  } catch (err) {
+    console.error(err);
+    const busy = err instanceof Anthropic.RateLimitError;
+    res.status(busy ? 429 : 502).json({ error: busy ? "The AI service is busy. Try again in a moment." : "Could not get an explanation. Try again." });
   }
 });
 

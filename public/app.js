@@ -33,6 +33,7 @@ drop.addEventListener("drop", (e) => {
 
 // File / Link / Text tabs: only the visible one is sent.
 let source = "file";
+let purpose = ""; // why the reader is reading; sent along when they ask for an explanation
 for (const tab of document.querySelectorAll(".tab")) {
   tab.addEventListener("click", () => {
     source = tab.dataset.tab;
@@ -45,6 +46,7 @@ $("form").addEventListener("submit", async (e) => {
   e.preventDefault();
   $("error").hidden = true;
   const withSignOff = true; // bulletproof mode is always on
+  purpose = $("purpose").value.trim();
   const data = new FormData();
   if (source === "file" && $("file").files[0]) data.append("file", $("file").files[0]);
   if (source === "link") data.append("url", $("url").value);
@@ -251,7 +253,7 @@ setInterval(() => {
     const y = layoutTop(t.first) + t.first.offsetHeight / 2;
     if (y < innerHeight * 0.15 || y > innerHeight * 0.8) continue;
     t.seen += 0.25;
-    if (t.seen >= t.need) t.btn.classList.add("ripe");
+    if (t.seen >= t.need) { t.btn.classList.add("ripe"); t.ask.classList.add("ripe"); }
   }
 }, 250);
 
@@ -269,10 +271,11 @@ function gate() {
   window.scrollTo(0, limit);
   if (glide.on) { setGlide(false); glide.waiting = true; }
   t.btn.classList.add("ripe", "nudge");
+  t.ask.classList.add("ripe");
   setTimeout(() => t.btn.classList.remove("nudge"), 700);
   if (Date.now() - warned > 2500) {
     warned = Date.now();
-    toast("Confirm the red passage first: tap the tick beside it to carry on.", true);
+    toast("Confirm the red passage first: tap ✓ to carry on, or ✕ if you don't understand it.", true);
   }
 }
 addEventListener("scroll", gate, { passive: true });
@@ -317,6 +320,44 @@ function toast(text, warning = false) {
   toastTimer = setTimeout(() => { t.hidden = true; }, 6000);
 }
 $("toast").addEventListener("click", () => { $("toast").hidden = true; });
+
+// The paragraph a passage sits in, with a few before and one after, so the
+// explanation can use the amounts and names the passage refers to.
+function around(p) {
+  if (!p) return "";
+  const all = paras.length ? paras : [p], at = Math.max(0, all.indexOf(p));
+  return all.slice(Math.max(0, at - 3), at + 2).map((x) => x.textContent.trim()).join("\n\n");
+}
+
+// "I don't understand": ask the AI to explain one passage in plain words.
+// Explanations are kept for the visit, so asking twice costs nothing.
+const explained = new Map();
+let explainerConfirm = null;
+async function explainPassage(input, confirm) {
+  const box = $("explainer"), out = $("explainer-text");
+  $("explainer-passage").textContent = input.passage;
+  explainerConfirm = confirm;
+  out.classList.remove("failed");
+  out.textContent = explained.get(input.passage) || "Putting it in plain words…";
+  out.classList.toggle("waiting", !explained.has(input.passage));
+  box.showModal();
+  box.scrollTop = 0;
+  if (explained.has(input.passage)) return;
+  try {
+    const res = await fetch("/api/explain", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(input) });
+    const body = await res.json().catch(() => ({}));
+    if (!res.ok || !body.explanation) throw new Error(body.error || "Could not get an explanation. Try again.");
+    explained.set(input.passage, body.explanation);
+    if ($("explainer-passage").textContent === input.passage) out.textContent = body.explanation;
+  } catch (err) {
+    if ($("explainer-passage").textContent !== input.passage) return;
+    out.textContent = `${err.message}${input.note ? ` Meanwhile, why it was flagged: ${input.note}` : ""}`;
+    out.classList.add("failed");
+  } finally {
+    out.classList.remove("waiting");
+  }
+}
+onTap($("explainer-ok"), () => { $("explainer").close(); explainerConfirm?.(); });
 
 const sheet = $("sheet");
 onTap($("signoff"), () => { setGlide(false); sheet.showModal(); sheet.scrollTop = 0; });
@@ -405,14 +446,30 @@ function render({ title, paragraphs, highlights, questions = [] }, withSignOff) 
     onTap(btn, () => {
       signed.add(i);
       btn.classList.add("ripe", "done");
+      ask.classList.remove("ripe");
       for (const m of blocks) m.classList.add("signed");
       update();
       if ($("toast").classList.contains("warning")) $("toast").hidden = true;
       atEnd();
       if (glide.waiting) setGlide(true);
     });
-    blocks.at(-1).after(btn);
-    return { i, btn, first: blocks[0], need: TICK_AFTER, seen: 0 };
+    // Beside the tick, a cross: "I don't understand". It opens a plain-words
+    // explanation of the passage; from there the reader can confirm it.
+    const ask = el("button", "tick ask");
+    ask.type = "button";
+    ask.title = "I don't understand";
+    ask.setAttribute("aria-label", "I don't understand this passage");
+    onTap(ask, () => {
+      setGlide(false);
+      explainPassage({
+        passage: blocks.map((m) => m.textContent).join("").trim(),
+        context: around(blocks[0].closest("p")),
+        note: highlights[i].note || "",
+        purpose,
+      }, () => btn.classList.contains("done") || btn.dispatchEvent(new Event("click")));
+    });
+    blocks.at(-1).after(btn, ask);
+    return { i, btn, ask, first: blocks[0], need: TICK_AFTER, seen: 0 };
   });
 
   const update = () => {
