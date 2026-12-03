@@ -172,6 +172,9 @@ article { perspective: 2200px; font-size: 18px; line-height: 2.5; }
 }
 #doc p { transform-style: preserve-3d; margin: 0 0 1em; color: rgba(21, 23, 43, .8); transition: color .4s; }
 #doc p.focus { color: rgba(21, 23, 43, .94); }
+/* The plain letters stand a little off the glass too: a small lift and the shadow it casts. */
+#doc p, .example-doc p { transform: translateZ(7px); text-shadow: 0 1px 0 rgba(255, 255, 255, .7), 0 3px 3px rgba(21, 23, 43, .22); }
+.w.critical, .w.main { text-shadow: none; }
 
 /* One word of a highlighted sentence: a block with a roof (the word) and walls down to the page. */
 .w {
