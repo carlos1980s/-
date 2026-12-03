@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>PreRead</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="top">
+    <a class="brand" href="/">PreRead</a>
+    <span class="tagline">Know where to slow down before you start reading.</span>
+    <button id="new" class="ghost" hidden>New document</button>
+  </header>
+
+  <main id="start" class="start">
+    <h1>What do you want to read?</h1>
+    <p id="demo" class="demo" hidden>Demo mode: highlights come from keyword rules, not from the AI.</p>
+    <form id="form">
+      <label id="drop" class="drop">
+        <input id="file" type="file" accept=".pdf,.docx,.txt,.md" hidden>
+        <strong id="droplabel">Choose a PDF or Word file</strong>
+        <span>or drop it here</span>
+      </label>
+      <label class="field">Or a web address
+        <input id="url" type="url" placeholder="https://…">
+      </label>
+      <label class="field">Or paste the text
+        <textarea id="text" rows="5"></textarea>
+      </label>
+      <label class="field">Why are you reading it? <em>(optional)</em>
+        <input id="purpose" type="text" placeholder="e.g. I'm the tenant and I'm about to sign this">
+      </label>
+      <button id="go" type="submit">Pre-read</button>
+      <p id="error" class="error" role="alert" hidden></p>
+    </form>
+  </main>
+
+  <div id="busy" class="busy" hidden>
+    <div class="spinner"></div>
+    <p>The AI is reading the document…<br><small>Long documents can take a minute or two.</small></p>
+  </div>
+
+  <div id="reader" class="reader" hidden>
+    <article>
+      <h1 id="title"></h1>
+      <p id="summary" class="summary"></p>
+      <div id="doc"></div>
+    </article>
+    <aside>
+      <div class="legend">
+        <label><input type="checkbox" data-level="critical" checked><span class="chip critical"></span>Check carefully <b id="n-critical"></b></label>
+        <label><input type="checkbox" data-level="main" checked><span class="chip main"></span>Main points <b id="n-main"></b></label>
+        <label><input type="checkbox" data-level="background" checked><span class="chip background"></span>Background <b id="n-background"></b></label>
+      </div>
+      <h2>Check carefully</h2>
+      <ol id="critical-list" class="jump"></ol>
+      <h2>Main points</h2>
+      <ol id="main-list" class="jump"></ol>
+    </aside>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>

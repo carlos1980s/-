@@ -1,0 +1,20 @@
+{
+  "name": "preread",
+  "version": "0.1.0",
+  "description": "AI pre-read: colours the parts of a long document that deserve attention",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "node --env-file-if-exists=.env server.js",
+    "demo": "PREREAD_DEMO=1 node server.js"
+  },
+  "dependencies": {
+    "@anthropic-ai/sdk": "^1.16.0",
+    "@mozilla/readability": "^0.6.0",
+    "express": "^5.3.0",
+    "jsdom": "^31.0.1",
+    "mammoth": "^1.13.0",
+    "multer": "^2.5.0",
+    "pdfjs-dist": "^6.5.438"
+  }
+}

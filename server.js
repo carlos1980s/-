@@ -1,0 +1,72 @@
+import express from "express";
+import multer from "multer";
+import Anthropic from "@anthropic-ai/sdk";
+import {
+  paragraphsFromText, paragraphsFromPdf, paragraphsFromDocx, paragraphsFromUrl, segment,
+} from "./lib/extract.js";
+import { analyze, demoAnalyze } from "./lib/analyze.js";
+
+const DEMO = process.env.PREREAD_DEMO === "1";
+const app = express();
+const upload = multer({ storage: multer.memoryStorage(), limits: { fileSize: 30 * 1024 * 1024 } });
+
+app.use(express.static(new URL("./public", import.meta.url).pathname));
+
+app.get("/api/config", (_req, res) => res.json({ demo: DEMO }));
+
+app.post("/api/preread", upload.single("file"), async (req, res) => {
+  try {
+    const { text, url, purpose } = req.body ?? {};
+    let title = "Pasted text";
+    let raw;
+
+    if (req.file) {
+      title = Buffer.from(req.file.originalname, "latin1").toString("utf8");
+      const name = title.toLowerCase();
+      if (name.endsWith(".pdf")) raw = await paragraphsFromPdf(req.file.buffer);
+      else if (name.endsWith(".docx")) raw = await paragraphsFromDocx(req.file.buffer);
+      else if (/\.(txt|md)$/.test(name)) raw = paragraphsFromText(req.file.buffer.toString("utf8"));
+      else return res.status(400).json({ error: "Supported files: PDF, Word (.docx), .txt and .md." });
+    } else if (url?.trim()) {
+      ({ title, paragraphs: raw } = await paragraphsFromUrl(url.trim()));
+    } else if (text?.trim()) {
+      raw = paragraphsFromText(text);
+    } else {
+      return res.status(400).json({ error: "Give me a file, a web address or some text." });
+    }
+
+    const paragraphs = segment(raw);
+    if (!paragraphs.length) {
+      return res.status(422).json({
+        error: "No text found. If this is a scanned PDF, it contains images of pages rather than text.",
+      });
+    }
+
+    const result = DEMO ? demoAnalyze(paragraphs) : await analyze(paragraphs, purpose?.trim());
+    res.json({ title, paragraphs, ...result });
+  } catch (err) {
+    console.error(err);
+    let error = err.message || "Something went wrong.";
+    let status = 500;
+    if (err instanceof Anthropic.AuthenticationError) {
+      error = "The Anthropic API key is missing or not valid. Set ANTHROPIC_API_KEY in the .env file.";
+    } else if (err instanceof Anthropic.RateLimitError) {
+      error = "The AI service is busy (rate limit). Try again in a moment.";
+      status = 429;
+    } else if (err instanceof Anthropic.APIConnectionError) {
+      error = "Could not reach the AI service.";
+      status = 502;
+    } else if (err instanceof Anthropic.APIError) {
+      error = `The AI service returned an error: ${err.message}`;
+      status = 502;
+    } else if (/api.?key|authToken|credentials/i.test(error)) {
+      error = "No Anthropic API key is set. Add ANTHROPIC_API_KEY to the .env file.";
+    }
+    res.status(status).json({ error });
+  }
+});
+
+const port = process.env.PORT || 3000;
+app.listen(port, () => {
+  console.log(`PreRead is running at http://localhost:${port}${DEMO ? " (demo mode, no AI)" : ""}`);
+});
