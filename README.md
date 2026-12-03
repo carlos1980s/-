@@ -31,7 +31,8 @@ There are three buttons at the bottom:
 Switch on **Bulletproof mode** before the pre-read when you must be sure you
 have understood a document. About 7 seconds after a red passage comes into
 view, a porcelain tick appears beside it; tap it and the passage turns green.
-Glide stops at each red passage until you tick it. **Sign off** then asks a few
+The page cannot be scrolled past a red passage until you tick it: trying to
+shows the tick at once and a warning. Glide stops there too. **Sign off** then asks a few
 multiple-choice questions the AI writes about the document; a wrong answer can
 be retried after rereading the passage. When all are answered correctly you can
 sign off (your name is optional) and the page shows a record of who read it,

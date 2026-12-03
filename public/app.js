@@ -251,6 +251,28 @@ setInterval(() => {
   }
 }, 250);
 
+// The gate: in bulletproof mode the page cannot be scrolled past a red passage
+// until its tick has been tapped. Trying to shows the tick and a warning.
+let warned = 0;
+function gate() {
+  if (reader.hidden || !bulletproof) return;
+  const t = ticks.find((t) => !t.btn.classList.contains("done"));
+  if (!t) return;
+  const top = layoutTop(t.first) + scrollY;
+  const tickBottom = layoutTop(t.btn) + scrollY + t.btn.offsetHeight;
+  const limit = Math.max(0, top - innerHeight * 0.3, tickBottom - innerHeight * 0.7);
+  if (scrollY <= limit + 1) return;
+  window.scrollTo(0, limit);
+  if (glide.on) { setGlide(false); glide.waiting = true; }
+  t.btn.classList.add("ripe", "nudge");
+  setTimeout(() => t.btn.classList.remove("nudge"), 700);
+  if (Date.now() - warned > 2500) {
+    warned = Date.now();
+    toast("Confirm the red passage first: tap the tick beside it to carry on.", true);
+  }
+}
+addEventListener("scroll", gate, { passive: true });
+
 // Quiet photographs far behind the page, changing once a minute.
 const scenes = [...document.querySelectorAll(".scene img")];
 let scene = 0;
@@ -270,9 +292,10 @@ function flash(els) {
 
 // The AI's note on a highlighted sentence, shown when the sentence is tapped.
 let toastTimer;
-function toast(text) {
+function toast(text, warning = false) {
   const t = $("toast");
   t.textContent = text;
+  t.classList.toggle("warning", warning);
   t.hidden = false;
   clearTimeout(toastTimer);
   toastTimer = setTimeout(() => { t.hidden = true; }, 6000);
@@ -370,6 +393,7 @@ function render({ title, summary, paragraphs, highlights, questions = [] }, with
       btn.classList.add("ripe", "done");
       for (const m of blocks) m.classList.add("signed");
       update();
+      if ($("toast").classList.contains("warning")) $("toast").hidden = true;
       if (glide.waiting) setGlide(true);
     });
     blocks.at(-1).after(btn);

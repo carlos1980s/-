@@ -310,3 +310,8 @@ article { animation: land-in .6s cubic-bezier(.2, .8, .3, 1); }
   .top { padding: 12px 16px; }
   .bar button { padding: 0 16px; }
 }
+
+/* The gate's warning, and the tick shaking when the reader tries to scroll past it */
+.toast.warning { background: #fff1ef; color: #9c2318; border: 1px solid rgba(214, 59, 43, .45); font-weight: 600; }
+.tick.nudge { animation: tick-nudge .6s ease both; }
+@keyframes tick-nudge { 0%, 100% { translate: 0; } 20% { translate: -5px; } 40% { translate: 5px; } 60% { translate: -4px; } 80% { translate: 3px; } }
