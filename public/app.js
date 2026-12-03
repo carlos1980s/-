@@ -151,6 +151,7 @@ addEventListener("resize", () => { fitLand($("land")); fitLand($("map")); placeC
 
 function openRegion(n, target) {
   if (n < 0 || n >= regions.length) return;
+  setGlide(false);
   const land = $("land");
   const ground = land.firstElementChild;
   const fromLand = reader.dataset.mode === "land";
@@ -186,6 +187,7 @@ function openRegion(n, target) {
 
 function closeRegion() {
   if (reader.dataset.mode === "land") return;
+  setGlide(false);
   reader.dataset.mode = "land";
   current = -1;
   window.scrollTo(0, 0);
@@ -213,6 +215,32 @@ tilt.addEventListener("change", () => stage.classList.remove("dragging"));
 if (innerWidth <= 900) tilt.value = 28;
 setTilt();
 
+// The page can be grabbed. A finger (or the mouse) dragged sideways turns it
+// on the table, so the raised text can be seen from the side; dragging up and
+// down with the mouse tilts it. A finger moving up and down scrolls as usual.
+// Double tap puts the page straight again.
+const grab = { id: null, x: 0, y: 0, turn: 0, tilt: 0, moved: false };
+let turn = 0;
+const setTurn = (deg) => { turn = Math.max(-24, Math.min(24, deg)); stage.style.setProperty("--turn", `${turn}deg`); };
+stage.addEventListener("pointerdown", (e) => {
+  if (e.button || e.target.closest("button, a, input")) return;
+  Object.assign(grab, { id: e.pointerId, x: e.clientX, y: e.clientY, turn, tilt: +tilt.value, moved: false });
+});
+addEventListener("pointermove", (e) => {
+  if (e.pointerId !== grab.id) return;
+  const dx = e.clientX - grab.x, dy = e.clientY - grab.y;
+  if (!grab.moved && Math.hypot(dx, dy) < 6) return;
+  if (!grab.moved) { grab.moved = true; stage.classList.add("dragging"); setGlide(false); }
+  setTurn(grab.turn + dx * 0.09);
+  if (e.pointerType === "mouse") { tilt.value = grab.tilt - dy * 0.14; setTilt(); }
+});
+for (const type of ["pointerup", "pointercancel"]) addEventListener(type, (e) => {
+  if (e.pointerId !== grab.id) return;
+  grab.id = null;
+  stage.classList.remove("dragging");
+});
+stage.addEventListener("dblclick", () => setTurn(0));
+
 function placeCamera() {
   if (reader.hidden || current < 0) return;
   // The page is tilted around the line across the middle of the screen, so
@@ -238,6 +266,46 @@ function placeCamera() {
   }
 }
 addEventListener("scroll", placeCamera, { passive: true });
+
+// Glide: the page scrolls by itself, and the speed follows the relief. It
+// hurries over ordinary and background text, slows down on main points and
+// crawls past red ones. In bulletproof mode it stops at each unsigned red passage.
+const PACE = { none: 46, background: 84, main: 19, critical: 12 }; // pixels per second
+const glide = { on: false, speed: 0, y: 0, last: 0, stopped: new Set() };
+function setGlide(on) {
+  if (on === glide.on) return;
+  glide.on = on;
+  $("glide").setAttribute("aria-pressed", on);
+  $("glide").querySelector("span").textContent = on ? "Pause" : "Glide";
+  if (!on) return void (stage.dataset.pace = "");
+  glide.y = scrollY; glide.speed = 0; glide.last = performance.now();
+  requestAnimationFrame(glideStep);
+}
+function glideStep(now) {
+  if (!glide.on) return;
+  const dt = Math.min(0.1, (now - glide.last) / 1000);
+  glide.last = now;
+  const p = stage.querySelector("p.focus");
+  const zone = p?.zone || "none";
+  if (p && !$("bp").hidden && !glide.stopped.has(p) && p.querySelector(".w.critical:not(.signed)")) {
+    glide.stopped.add(p); // stop once here; pressing Glide again moves on
+    return setGlide(false);
+  }
+  stage.dataset.pace = zone;
+  glide.speed += (PACE[zone] - glide.speed) * Math.min(1, dt * 2.5); // ease between speeds
+  glide.y += glide.speed * dt;
+  const end = $("next").getBoundingClientRect().top < innerHeight * 0.6 || glide.y >= document.documentElement.scrollHeight - innerHeight;
+  window.scrollTo(0, glide.y);
+  if (end) return setGlide(false);
+  requestAnimationFrame(glideStep);
+}
+$("glide").addEventListener("click", () => setGlide(!glide.on));
+for (const type of ["wheel", "touchmove"]) addEventListener(type, () => setGlide(false), { passive: true });
+addEventListener("keydown", (e) => {
+  if (reader.hidden || reader.dataset.mode !== "read" || e.target.matches("input, textarea, button")) return;
+  if (e.key === " ") { e.preventDefault(); setGlide(!glide.on); }
+  else if (["ArrowUp", "ArrowDown", "PageUp", "PageDown", "Home", "End"].includes(e.key)) setGlide(false);
+});
 
 function flash(els) {
   els[0]?.scrollIntoView({ behavior: "smooth", block: "center" });

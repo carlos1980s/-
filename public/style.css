@@ -181,8 +181,8 @@ article { animation: land-in .6s cubic-bezier(.2, .8, .3, 1); }
 
 /* The relief: the page lies tilted in space and the text that matters rises out of it. */
 article { perspective: 2200px; font-size: 18px; line-height: 2.5; }
-#doc { transform-style: preserve-3d; transform: rotateX(var(--tilt, 40deg)); transition: transform .6s cubic-bezier(.2, .8, .3, 1); }
-#doc.dragging { transition: none; }
+#doc { transform-style: preserve-3d; touch-action: pan-y; cursor: grab; user-select: none; -webkit-user-select: none; transform: rotateX(var(--tilt, 40deg)) rotateZ(var(--turn, 0deg)); transition: transform .6s cubic-bezier(.2, .8, .3, 1); }
+#doc.dragging { transition: none; cursor: grabbing; }
 .region {
   transform-style: preserve-3d; padding: 56px 72px 44px; border-radius: 24px;
   background: rgba(255, 255, 255, .03); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .07);
@@ -205,6 +205,11 @@ article { perspective: 2200px; font-size: 18px; line-height: 2.5; }
 .w.first { padding-left: .35em; border-radius: 5px 0 0 5px; }
 .w.last { padding-right: .1em; border-radius: 0 5px 5px 0; }
 .w.first.last { border-radius: 5px; }
+.w.first:not(.last)::before { /* left wall, seen when the page is turned */
+  content: ""; position: absolute; right: 100%; top: 0; width: var(--e); height: 100%;
+  background: color-mix(in srgb, rgb(var(--k)) 38%, #000); transform-origin: right; transform: rotateY(-90deg);
+  transition: width .7s cubic-bezier(.2, .9, .3, 1.1);
+}
 .w.last::before { /* right wall, only where the slab ends */
   content: ""; position: absolute; left: 100%; top: 0; width: var(--e); height: 100%;
   background: color-mix(in srgb, rgb(var(--k)) 38%, #000); transform-origin: left; transform: rotateY(90deg);
@@ -228,9 +233,19 @@ body .w.critical.signed { --k: var(--ok); --H: 8px; background: rgb(var(--k)); c
   background: rgba(20, 22, 40, .82); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); box-shadow: inset 0 0 0 1px var(--line), 0 14px 30px -12px #000;
 }
 .tilt input { width: 150px; accent-color: #fff; }
+.tilt .sep { width: 1px; height: 18px; background: var(--line); }
+#glide { display: flex; align-items: center; gap: 8px; padding: 7px 14px 7px 12px; margin: -3px 0 -3px -10px; border-radius: 999px; background: #fff; color: #10121f; font-size: 13px; font-weight: 600; line-height: 1; }
+#glide i { width: 0; height: 0; border: 5px solid transparent; border-left: 8px solid currentColor; border-right: 0; }
+#glide[aria-pressed="true"] { background: rgba(255, 255, 255, .14); color: var(--ink); }
+#glide[aria-pressed="true"] i { width: 8px; height: 10px; border: 0; border-left: 3px solid currentColor; border-right: 3px solid currentColor; }
+/* While gliding, the pill's edge shows what kind of text sets the pace. */
+.tilt:has(#glide[aria-pressed="true"]) { box-shadow: inset 0 0 0 1.5px rgba(255, 255, 255, .35), 0 14px 30px -12px #000; }
+#doc[data-pace="critical"] ~ .tilt { box-shadow: inset 0 0 0 1.5px rgb(var(--critical)), 0 14px 30px -12px #000; }
+#doc[data-pace="main"] ~ .tilt { box-shadow: inset 0 0 0 1.5px rgb(var(--main)), 0 14px 30px -12px #000; }
+#doc[data-pace="background"] ~ .tilt { box-shadow: inset 0 0 0 1.5px rgb(var(--background)), 0 14px 30px -12px #000; }
 
 /* Side panel */
-aside { position: sticky; top: 84px; max-height: calc(100vh - 96px); overflow: auto; padding: 4px; font-size: 14px; scrollbar-width: thin; }
+aside { position: sticky; z-index: 3; border-radius: 20px; background: rgba(9, 11, 24, .82); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); top: 84px; max-height: calc(100vh - 96px); overflow: auto; padding: 4px; font-size: 14px; scrollbar-width: thin; }
 aside h2 { font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: .07em; color: var(--muted); margin: 26px 6px 10px; }
 .legend { display: flex; flex-wrap: wrap; gap: 8px; }
 .legend label { position: relative; display: flex; align-items: center; gap: 8px; padding: 6px 10px 6px 6px; border-radius: 999px; font-size: 13px; font-weight: 550; cursor: pointer; user-select: none; transition: opacity .2s; }

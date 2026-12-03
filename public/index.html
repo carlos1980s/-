@@ -99,7 +99,11 @@
           <div id="map" class="land mini" title="Back to the whole document"></div>
         </header>
         <div id="doc"></div>
-        <label class="tilt">Flat <input id="tilt" type="range" min="0" max="62" value="40" aria-label="Tilt of the page"> Relief</label>
+        <div class="tilt">
+          <button id="glide" type="button" aria-pressed="false" title="Scroll for me: fast over ordinary text, slow where it matters (Space)"><i></i><span>Glide</span></button>
+          <span class="sep"></span>
+          Flat <input id="tilt" type="range" min="0" max="62" value="40" aria-label="Tilt of the page"> Relief
+        </div>
         <nav class="region-nav">
           <button id="prev" class="ghost" type="button"></button>
           <button id="next" class="ghost" type="button"></button>

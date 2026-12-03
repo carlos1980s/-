@@ -17,6 +17,11 @@ are and to fly back out. Up close the page is a relief: it lies tilted in space
 and the text that matters stands up out of it, word by word. Red sentences
 rise highest, yellow ones less, and blue ones are pressed into the surface. A
 slider lays the page flat again, where it reads as ordinary highlighted text.
+The page can be grabbed: drag it sideways with a finger or the mouse to turn it
+and see the raised text from the side (double tap to straighten it). **Glide**
+scrolls for you at a speed that follows the relief: quick over ordinary text,
+slow on main points, slowest on red, and in bulletproof mode it stops at each
+unsigned red passage. Space starts and pauses it.
 A side panel lists the red and yellow passages so you can jump to them.
 
 ## Bulletproof mode
