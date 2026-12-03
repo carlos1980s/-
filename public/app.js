@@ -168,6 +168,7 @@ function openRegion(n, target) {
   const fromLand = reader.dataset.mode === "land";
   const reveal = () => {
     current = n;
+    setScene(n);
     regions.forEach((r, i) => {
       r.el.hidden = i !== n;
       for (const d of r.minis) d.classList.toggle("here", i === n);
@@ -251,6 +252,12 @@ for (const type of ["pointerup", "pointercancel"]) addEventListener(type, (e) =>
   stage.classList.remove("dragging");
 });
 stage.addEventListener("dblclick", () => setTurn(0));
+
+// Each section gets its own photograph far behind the page.
+const scenes = [...document.querySelectorAll(".scene img")];
+function setScene(n) {
+  scenes.forEach((img, i) => img.classList.toggle("on", i === ((n % scenes.length) + scenes.length) % scenes.length));
+}
 
 function placeCamera() {
   if (reader.hidden || current < 0) return;
