@@ -9,6 +9,7 @@ const show = (which) => {
   for (const id of ["start", "busy", "reader"]) $(id).hidden = id !== which;
   document.body.dataset.view = which;
   $("new").hidden = which !== "reader";
+  $("side-toggle").hidden = which !== "reader";
 };
 const RANK = { none: 0, background: 1, main: 2, critical: 3 };
 const pad = (n) => String(n).padStart(2, "0");
@@ -69,6 +70,16 @@ $("form").addEventListener("submit", async (e) => {
     show("start");
   }
 });
+
+// The right-hand panel (filters, lists, signing) can be put away to leave only the page.
+function setSide(open) {
+  reader.classList.toggle("no-side", !open);
+  $("side-toggle").setAttribute("aria-pressed", open);
+  $("side-toggle").querySelector("span").textContent = open ? "Hide panel" : "Show panel";
+  for (const land of document.querySelectorAll(".land")) fitLand(land);
+  placeCamera();
+}
+$("side-toggle").addEventListener("click", () => setSide(reader.classList.contains("no-side")));
 
 $("new").addEventListener("click", () => {
   $("form").reset();
@@ -398,6 +409,7 @@ function render({ title, summary, paragraphs, sections, highlights, questions = 
   const signer = $("signer");
   signer.value = "";
   $("bp").hidden = !bulletproof;
+  setSide(bulletproof); // signing happens in the panel, so bulletproof mode starts with it open
   $("quiz").hidden = !bulletproof || !questions.length;
   $("done").hidden = true;
 
