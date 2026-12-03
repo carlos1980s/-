@@ -30,7 +30,7 @@ There are three buttons at the bottom:
 ## Bulletproof mode
 
 Switch on **Bulletproof mode** before the pre-read when you must be sure you
-have understood a document. About 20 seconds after a red passage comes into
+have understood a document. About 7 seconds after a red passage comes into
 view, a porcelain tick appears beside it; tap it and the passage turns green.
 Glide stops at each red passage until you tick it. **Sign off** then asks a few
 multiple-choice questions the AI writes about the document; a wrong answer can

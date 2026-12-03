@@ -240,7 +240,7 @@ addEventListener("keydown", (e) => {
 // Reading time for the ticks: a red passage counts as read once it has sat in
 // the middle band of the screen for twenty seconds.
 let ticks = [];
-const TICK_AFTER = 20; // seconds a red passage must be in view before its tick appears
+const TICK_AFTER = 7; // seconds a red passage must be in view before its tick appears
 setInterval(() => {
   if (document.hidden || reader.hidden || $("sheet").open) return;
   for (const t of ticks) {
