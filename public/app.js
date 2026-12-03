@@ -44,7 +44,7 @@ for (const tab of document.querySelectorAll(".tab")) {
 $("form").addEventListener("submit", async (e) => {
   e.preventDefault();
   $("error").hidden = true;
-  const withSignOff = $("bulletproof").checked;
+  const withSignOff = true; // bulletproof mode is always on
   const data = new FormData();
   if (source === "file" && $("file").files[0]) data.append("file", $("file").files[0]);
   if (source === "link") data.append("url", $("url").value);
@@ -112,7 +112,7 @@ const SAMPLE = (() => {
 $("example").replaceChildren(buildPage(SAMPLE.paragraphs, SAMPLE.highlights, false).page);
 $("open-example").addEventListener("click", () => {
   show("reader");
-  render(SAMPLE, $("bulletproof").checked);
+  render(SAMPLE, true);
   window.scrollTo(0, 0);
 });
 

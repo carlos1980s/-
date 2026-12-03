@@ -36,7 +36,7 @@ app.get("/api/config", (_req, res) => res.json({ demo: DEMO }));
 app.post("/api/preread", upload.single("file"), async (req, res) => {
   try {
     const { text, url, purpose } = req.body ?? {};
-    const bulletproof = req.body?.bulletproof === "1";
+    const bulletproof = req.body?.bulletproof !== "0"; // always on in the app
     let title = "Pasted text";
     let raw;
 

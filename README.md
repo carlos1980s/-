@@ -9,8 +9,8 @@ text, and the app colours the parts that deserve attention:
 - No colour: ordinary text
 
 The welcome page shows an example (a tenancy agreement, already pre-read) and,
-beside it, **New document** and the **Bulletproof mode** switch. The "i" next to
-the switch explains bulletproof mode with a short animation.
+beside it, **New document** and a **Bulletproof mode** label. The "i" next to
+it explains bulletproof mode with a short animation.
 
 The reader is one continuous page, with no sections and no side panel. The page
 is a slab of clear glass lying tilted in space, and the text that matters stands
@@ -23,14 +23,13 @@ There are three buttons at the bottom:
 
 - **Glide / Stop** scrolls for you at a speed that follows the relief: quick
   over ordinary text, slow on main points, slowest on red. Space also toggles it.
-- **Sign off** (bulletproof mode only, shown once you reach the end of the
+- **Sign off** (shown once you reach the end of the
   document) opens the questions and the sign-off.
 - **Exit** goes back to the welcome page.
 
 ## Bulletproof mode
 
-Switch on **Bulletproof mode** before the pre-read when you must be sure you
-have understood a document. About 7 seconds after a red passage comes into
+Bulletproof mode is always on: it makes sure you have understood a document. About 7 seconds after a red passage comes into
 view, a porcelain tick appears beside it; tap it and the passage turns green.
 The page cannot be scrolled past a red passage until you tick it: trying to
 shows the tick at once and a warning. Glide stops there too. **Sign off** then asks a few
