@@ -395,3 +395,111 @@ body .w.critical.signed.unclear { --k: 168, 150, 235; color: #2a1f5c; box-shadow
   }
 }
 @media (prefers-reduced-motion: reduce) { #doc.fly { animation: none; } }
+
+/* ==========================================================================
+   Glass paper. One material for everything that floats over the photograph:
+   frosted, bright along its top edge, with a soft deep shadow. On it sit
+   porcelain controls: white, glossy, rounded, a little heavy.
+   ========================================================================== */
+:root {
+  --paper: linear-gradient(160deg, rgba(255, 255, 255, .7), rgba(255, 255, 255, .42));
+  --paper-edge: inset 0 1.5px 0 rgba(255, 255, 255, .98), inset 0 0 0 1px rgba(255, 255, 255, .6);
+  --paper-shadow: 0 1px 1px rgba(30, 40, 80, .05), 0 34px 64px -34px rgba(30, 45, 95, .42);
+  --frost: blur(24px) saturate(1.7);
+  --porcelain: radial-gradient(130% 150% at 30% 0%, #fff 0 36%, #f7f8fc 60%, #e7eaf4 100%);
+  --porcelain-shadow: inset 0 1.5px 0 #fff, inset 0 -5px 8px rgba(120, 135, 180, .2), 0 1px 0 rgba(150, 160, 195, .45), 0 12px 20px -10px rgba(40, 50, 100, .38);
+}
+.scene { opacity: 1; }
+.sky { display: none; }
+
+/* The name floats in its own small pane instead of a band across the screen. */
+.top { background: none; backdrop-filter: none; -webkit-backdrop-filter: none; padding: 16px 22px; pointer-events: none; }
+body[data-view="reader"] .top { border-bottom: 0; }
+.brand { pointer-events: auto; padding: 9px 17px 9px 13px; border-radius: 999px; background: var(--paper); backdrop-filter: var(--frost); -webkit-backdrop-filter: var(--frost); box-shadow: var(--paper-edge), var(--paper-shadow); }
+
+/* Porcelain beads for the three colours */
+.dot { width: 12px; height: 12px; box-shadow: inset 0 1.5px 1px rgba(255, 255, 255, .85), inset 0 -2px 3px rgba(0, 0, 0, .16), 0 1px 2px rgba(20, 30, 60, .25); }
+.dot.critical { background: radial-gradient(circle at 35% 28%, #ffc0b6, #f0503c 72%); }
+.dot.main { background: radial-gradient(circle at 35% 28%, #ffeaa0, #eab000 72%); }
+.dot.background { background: radial-gradient(circle at 35% 28%, #c4dcff, #4a8bf5 72%); }
+
+/* Buttons: a glazed ink pill for the one main action, white porcelain for the rest */
+.primary { border-radius: 999px; padding: 17px 24px; background: linear-gradient(#2d3152, #15172b); box-shadow: inset 0 1.5px 0 rgba(255, 255, 255, .3), inset 0 -7px 12px rgba(0, 0, 0, .34), 0 16px 28px -14px rgba(21, 23, 43, .75); }
+.primary:hover { box-shadow: inset 0 1.5px 0 rgba(255, 255, 255, .34), inset 0 -7px 12px rgba(0, 0, 0, .34), 0 20px 32px -14px rgba(21, 23, 43, .8); }
+.ghost, .example-open, .info { background: var(--porcelain); box-shadow: var(--porcelain-shadow); }
+.ghost { padding: 10px 18px; }
+.ghost:hover { background: var(--porcelain); filter: brightness(1.03); }
+.example-open { padding: 13px 24px; }
+.info { box-shadow: var(--porcelain-shadow); }
+@keyframes info-call { 50% { box-shadow: var(--porcelain-shadow), 0 0 0 6px rgba(var(--critical), .2); } }
+
+/* Welcome page: the words sit on a sheet of glass paper beside the example. */
+.start-side { padding: 38px 34px 28px; border-radius: 38px; background: var(--paper); backdrop-filter: var(--frost); -webkit-backdrop-filter: var(--frost); box-shadow: var(--paper-edge), var(--paper-shadow); }
+.start-side h1 { font-size: clamp(34px, 3.4vw, 46px); margin-bottom: 16px; }
+body[data-view="start"] .lede { color: rgba(21, 23, 43, .7); margin-bottom: 22px; }
+.start-side .key { flex-direction: row; flex-wrap: wrap; gap: 8px; margin: 0 0 26px; }
+.start-side .key li { gap: 8px; padding: 7px 14px 7px 10px; border-radius: 999px; background: var(--porcelain); box-shadow: var(--porcelain-shadow); font-size: 13.5px; }
+.start-side .key b { margin-right: -2px; }
+body[data-view="start"] .bp-row { margin-top: 14px; padding: 10px 10px 10px 18px; border-radius: 999px; background: rgba(255, 255, 255, .34); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .75); backdrop-filter: none; -webkit-backdrop-filter: none; }
+.bp-row .switch-text strong { font-weight: 550; }
+body[data-view="start"] .eyebrow, .eyebrow { padding: 7px 15px; background: var(--paper); backdrop-filter: var(--frost); -webkit-backdrop-filter: var(--frost); box-shadow: var(--paper-edge), 0 10px 20px -12px rgba(30, 45, 95, .35); color: rgba(21, 23, 43, .7); }
+.demo { background: linear-gradient(rgba(var(--main), .5), rgba(var(--main), .32)); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .7); }
+
+/* The sheet itself: glass with the grain of paper in it, a lit top edge and a long soft shadow. */
+.region::before {
+  border-radius: 34px;
+  background:
+    url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='180' height='180'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 .55 0'/></filter><rect width='180' height='180' filter='url(%23n)' opacity='.5'/></svg>"),
+    linear-gradient(115deg, transparent 30%, rgba(255, 255, 255, .32) 40%, transparent 50%),
+    linear-gradient(165deg, rgba(255, 255, 255, .34), rgba(255, 255, 255, .14) 60%, rgba(255, 255, 255, .24));
+  backdrop-filter: blur(6px) saturate(1.4); -webkit-backdrop-filter: blur(6px) saturate(1.4);
+  box-shadow: inset 0 0 0 1.5px rgba(255, 255, 255, .92), inset 0 3px 0 #fff, inset 0 -30px 40px -26px rgba(90, 115, 220, .2),
+    0 0 0 1px rgba(40, 50, 110, .09), 0 50px 70px -46px rgba(30, 45, 95, .5);
+}
+
+/* The reader's small parts */
+.counts { gap: 8px; }
+.counts span { padding: 6px 12px 6px 10px; border-radius: 999px; background: var(--paper); backdrop-filter: blur(12px) saturate(1.5); -webkit-backdrop-filter: blur(12px) saturate(1.5); box-shadow: var(--paper-edge); color: rgba(21, 23, 43, .74); }
+.bar { padding: 7px; background: linear-gradient(160deg, rgba(255, 255, 255, .72), rgba(255, 255, 255, .46)); backdrop-filter: var(--frost); -webkit-backdrop-filter: var(--frost); box-shadow: var(--paper-edge), 0 22px 38px -16px rgba(21, 23, 43, .5); }
+.bar button { color: var(--ink); }
+.bar button:hover { background: rgba(21, 23, 43, .06); }
+.bar #glide { background: var(--porcelain); box-shadow: var(--porcelain-shadow); }
+.bar #signoff.is-done { color: var(--ok-ink); }
+.toast { border-radius: 22px; background: linear-gradient(160deg, rgba(255, 255, 255, .9), rgba(255, 255, 255, .74)); backdrop-filter: var(--frost); -webkit-backdrop-filter: var(--frost); box-shadow: var(--paper-edge), 0 24px 44px -18px rgba(21, 23, 43, .45); }
+.toast.warning { background: linear-gradient(160deg, rgba(255, 244, 242, .95), rgba(255, 232, 228, .85)); border: 0; box-shadow: inset 0 1.5px 0 #fff, inset 0 0 0 1px rgba(214, 59, 43, .4), 0 24px 44px -18px rgba(120, 30, 20, .4); }
+
+/* Panels that slide up: the same paper, a little more opaque so long text reads easily. */
+.sheet { border-radius: 36px 36px 0 0; padding: 28px 26px 32px; background: linear-gradient(170deg, rgba(255, 255, 255, .9), rgba(255, 255, 255, .78)); backdrop-filter: blur(28px) saturate(1.6); -webkit-backdrop-filter: blur(28px) saturate(1.6); box-shadow: var(--paper-edge), 0 -26px 70px -26px rgba(21, 23, 43, .45); }
+@media (min-width: 700px) { .sheet { border-radius: 36px; } }
+.sheet::backdrop { background: rgba(21, 23, 43, .2); backdrop-filter: blur(3px); -webkit-backdrop-filter: blur(3px); }
+#explainer { background: linear-gradient(170deg, rgba(255, 255, 255, .8), rgba(255, 255, 255, .7)); }
+.input { border-radius: 18px; background: rgba(255, 255, 255, .88); box-shadow: inset 0 1.5px 3px rgba(30, 40, 80, .12), inset 0 0 0 1px rgba(21, 23, 43, .07); }
+.tabs { border-radius: 999px; background: rgba(21, 23, 43, .07); box-shadow: inset 0 1px 2px rgba(30, 40, 80, .1); }
+.tab { border-radius: 999px; padding: 9px; }
+.tab.on { background: var(--porcelain); box-shadow: var(--porcelain-shadow); }
+.drop { border-radius: 26px; background: rgba(255, 255, 255, .5); border: 1.5px dashed rgba(21, 23, 43, .18); box-shadow: inset 0 1.5px 0 rgba(255, 255, 255, .9); }
+.q button.opt { border-radius: 20px; padding: 14px 20px; background: var(--porcelain); box-shadow: var(--porcelain-shadow); }
+.q button.opt:hover:not(:disabled) { box-shadow: var(--porcelain-shadow), inset 0 0 0 1.5px rgba(21, 23, 43, .5); }
+.q button.opt.right { background: linear-gradient(rgba(var(--ok), .12), rgba(var(--ok), .26)); box-shadow: inset 0 1.5px 0 rgba(255, 255, 255, .9), inset 0 0 0 1.5px rgb(var(--ok)); }
+.q button.opt.wrong { background: linear-gradient(rgba(var(--critical), .1), rgba(var(--critical), .2)); box-shadow: inset 0 1.5px 0 rgba(255, 255, 255, .9), inset 0 0 0 1.5px var(--critical-edge); }
+.done { border-radius: 24px; background: linear-gradient(rgba(var(--ok), .14), rgba(var(--ok), .24)); box-shadow: inset 0 1.5px 0 rgba(255, 255, 255, .8); }
+.explain { border-radius: 24px; background: linear-gradient(rgba(255, 255, 255, .7), rgba(240, 244, 252, .7)); box-shadow: inset 0 1.5px 0 #fff, inset 0 0 0 1px rgba(21, 23, 43, .06); }
+.explainer-passage { border-radius: 18px; }
+.explainer-more { border-radius: 999px; }
+
+/* Waiting */
+.skeleton { border-radius: 36px; background: var(--paper); backdrop-filter: var(--frost); -webkit-backdrop-filter: var(--frost); box-shadow: var(--paper-edge), var(--paper-shadow); }
+
+@media (max-width: 900px) {
+  .top { padding: 12px 14px; }
+  .start { padding: 6px 14px 40px; gap: 22px; }
+  .start-side { padding: 28px 22px 22px; border-radius: 32px; }
+  .region::before { border-radius: 28px; }
+}
+/* The control bar sits over moving, coloured text, so it is the most opaque piece of paper. */
+.bar { background: linear-gradient(160deg, rgba(255, 255, 255, .94), rgba(246, 248, 253, .86)); }
+@media (max-width: 900px) {
+  .start-side .key { gap: 6px; }
+  .start-side .key li { padding: 6px 11px 6px 8px; font-size: 12.5px; gap: 6px; }
+  .start-side .key .dot { width: 10px; height: 10px; }
+}
