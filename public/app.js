@@ -170,7 +170,7 @@ function openRegion(n, target) {
     fitLand($("map"));
     if (target) {
       target.scrollIntoView({ block: "center" });
-      flash(target.matches("p") ? [target] : [target]);
+      flash([target]);
     } else {
       window.scrollTo(0, 0);
     }
@@ -203,12 +203,24 @@ addEventListener("keydown", (e) => {
   if (e.key === "ArrowLeft") openRegion(current - 1);
 });
 
-// While reading, depth carries importance: red paragraphs sit nearest, blue
-// ones furthest, and the paragraph at the middle of the screen is in focus.
+// Up close the page is a relief: it lies tilted in space and the text that
+// matters stands up out of it, word by word. Red rises highest, yellow less,
+// blue is pressed into the surface. The tilt slider lays the page flat again.
+const tilt = $("tilt");
+const setTilt = () => stage.style.setProperty("--tilt", `${tilt.value}deg`);
+tilt.addEventListener("input", () => { stage.classList.add("dragging"); setTilt(); });
+tilt.addEventListener("change", () => stage.classList.remove("dragging"));
+if (innerWidth <= 900) tilt.value = 28;
+setTilt();
+
 function placeCamera() {
   if (reader.hidden || current < 0) return;
-  const y = innerHeight / 2 - stage.getBoundingClientRect().top;
-  stage.parentElement.style.perspectiveOrigin = `50% ${y}px`;
+  // The page is tilted around the line across the middle of the screen, so
+  // scrolling feels like moving over a surface instead of up a wall.
+  const article = stage.parentElement;
+  const y = innerHeight / 2 - article.getBoundingClientRect().top;
+  article.style.perspectiveOrigin = `50% ${y}px`;
+  stage.style.transformOrigin = `50% ${y - stage.offsetTop}px`;
   const mid = innerHeight / 2;
   let at = null, best = Infinity;
   for (const p of regions[current].paras) {
@@ -260,8 +272,8 @@ function render({ title, summary, paragraphs, sections, highlights, questions = 
     for (let s = h.from; s <= h.to; s++) bySentence.set(s, i);
   });
 
-  const marks = new Map(); // highlight index -> its <mark> elements
-  const sentenceEls = new Map(); // sentence id -> element, for "show me in the text"
+  const marks = new Map(); // highlight index -> its word blocks
+  const sentenceEls = new Map(); // sentence id -> its elements, for "show me in the text"
   const paraEls = paragraphs.map((para) => {
     const p = el("p");
     // The paragraph takes the level of its most important highlight.
@@ -274,15 +286,27 @@ function render({ title, summary, paragraphs, sections, highlights, questions = 
     p.words = 0;
     for (const s of para.sentences) {
       const i = bySentence.get(s.id);
-      const node = el(i === undefined ? "span" : "mark", highlights[i]?.level, s.text);
-      if (highlights[i]?.note) node.title = highlights[i].note;
-      p.append(node, " ");
       p.words += s.text.split(/\s+/).length;
-      sentenceEls.set(s.id, node);
-      if (i !== undefined) {
-        if (!marks.has(i)) marks.set(i, []);
-        marks.get(i).push(node);
+      if (i === undefined) {
+        const span = el("span", "", s.text + " ");
+        p.append(span);
+        sentenceEls.set(s.id, [span]);
+        continue;
       }
+      // A highlighted sentence is built word by word: each word is a small block
+      // that rises out of the page (or sinks into it), ramping up at both ends.
+      const h = highlights[i];
+      const words = s.text.split(" ");
+      const blocks = words.map((w, k) => {
+        const b = el("b", `w ${h.level}`, w + " ");
+        b.style.setProperty("--f", Math.min(1, (k + 1) / 2, (words.length - k) / 2));
+        if (h.note) b.title = h.note;
+        return b;
+      });
+      p.append(...blocks);
+      sentenceEls.set(s.id, blocks);
+      if (!marks.has(i)) marks.set(i, []);
+      marks.get(i).push(...blocks);
     }
     return p;
   });
@@ -355,7 +379,7 @@ function render({ title, summary, paragraphs, sections, highlights, questions = 
           for (const m of marks.get(i) || []) {
             m.classList.add("signed");
             const p = m.parentElement;
-            const all = !p.querySelector("mark.critical:not(.signed)");
+            const all = !p.querySelector(".w.critical:not(.signed)");
             p.classList.toggle("all-signed", all);
             for (const t of p.towers) t.classList.toggle("signed", all);
           }
@@ -375,7 +399,7 @@ function render({ title, summary, paragraphs, sections, highlights, questions = 
     div.append(el("h3", "", `${n + 1}. ${q.question}`));
     const feedback = el("p", "feedback");
     const where = el("a", "", "Show me in the text");
-    where.addEventListener("click", () => goTo([sentenceEls.get(q.sentence)].filter(Boolean)));
+    where.addEventListener("click", () => goTo(sentenceEls.get(q.sentence) || []));
     const buttons = q.options.map((opt, k) => {
       const b = el("button", "opt", opt);
       b.type = "button";

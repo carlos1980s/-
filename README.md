@@ -13,9 +13,10 @@ document from above as a 3D landscape: each section is a district and each
 paragraph a block whose height is its importance, so you can see where the red
 is before reading a word. Click a district to fly down into it and read that
 section; a small copy of the landscape stays in the corner to show where you
-are and to fly back out. Up close, depth still carries importance: red
-paragraphs sit nearest, blue ones sink back, and the paragraph at the middle of
-the screen comes into focus.
+are and to fly back out. Up close the page is a relief: it lies tilted in space
+and the text that matters stands up out of it, word by word. Red sentences
+rise highest, yellow ones less, and blue ones are pressed into the surface. A
+slider lays the page flat again, where it reads as ordinary highlighted text.
 A side panel lists the red and yellow passages so you can jump to them.
 
 ## Bulletproof mode

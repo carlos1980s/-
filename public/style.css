@@ -179,45 +179,55 @@ article { animation: land-in .6s cubic-bezier(.2, .8, .3, 1); }
 .region-nav #next { margin-left: auto; }
 @media (prefers-reduced-motion: reduce) { .ground, article { transition: none; animation: none; } }
 
-/* The stage */
-article { perspective: 1300px; font-size: 18px; line-height: 1.85; }
-#doc, .region { transform-style: preserve-3d; }
-#doc p {
-  --depth: 0px; --z: 255, 255, 255; --za: 0;
-  position: relative; isolation: isolate; margin: 0 0 22px; padding: 14px 24px; border-radius: 24px;
-  border: 1px solid transparent; opacity: .6;
-  transform: translateZ(var(--depth));
-  transition: transform .5s cubic-bezier(.2, .8, .3, 1), opacity .4s, background .4s, border-color .4s, box-shadow .4s;
+/* The relief: the page lies tilted in space and the text that matters rises out of it. */
+article { perspective: 2200px; font-size: 18px; line-height: 2.5; }
+#doc { transform-style: preserve-3d; transform: rotateX(var(--tilt, 40deg)); transition: transform .6s cubic-bezier(.2, .8, .3, 1); }
+#doc.dragging { transition: none; }
+.region {
+  transform-style: preserve-3d; padding: 54px 64px 40px; border-radius: 30px;
+  background:
+    linear-gradient(rgba(255, 255, 255, .035) 1px, transparent 1px) 0 0 / 100% 38px,
+    linear-gradient(90deg, rgba(255, 255, 255, .035) 1px, transparent 1px) 0 0 / 38px 100%,
+    rgba(255, 255, 255, .035);
+  box-shadow: inset 0 0 0 1px var(--line);
 }
-#doc p:hover { opacity: .9; }
-#doc p.zone { opacity: 1; background: rgba(var(--z), var(--za)); border-color: rgba(var(--z), calc(var(--za) * 3)); }
-/* Red comes towards you, yellow lifts a little, blue sinks into the distance. */
-body:not(.hide-critical) #doc p.zone-critical { --z: var(--critical); --za: .1; --depth: 70px; box-shadow: 0 30px 70px -30px rgba(var(--critical), .55), 0 0 60px -20px rgba(var(--critical), .35); }
-body:not(.hide-main) #doc p.zone-main { --z: var(--main); --za: .06; --depth: 30px; box-shadow: 0 24px 60px -34px rgba(var(--main), .5); }
-body:not(.hide-background) #doc p.zone-background { --z: var(--background); --za: .06; --depth: -110px; opacity: .45; }
-/* The paragraph at the middle of the screen is in focus: near and fully clear. */
-body #doc p.focus { --depth: 40px; opacity: 1; border-color: rgba(255, 255, 255, .22); }
-body:not(.hide-critical) #doc p.zone-critical.focus { --depth: 90px; border-color: rgba(var(--critical), .7); }
-body:not(.hide-main) #doc p.zone-main.focus { --depth: 55px; border-color: rgba(var(--main), .5); }
-body #doc p.zone-critical.all-signed { --z: var(--ok); --depth: 14px; box-shadow: none; }
+#doc p { transform-style: preserve-3d; margin: 0 0 1em; color: rgba(236, 238, 251, .6); transition: color .4s; }
+#doc p.focus { color: var(--ink); }
 
-/* Each highlight is a soft cloud of light behind the text. */
-mark {
-  --c: 0, 0, 0; --a: 0;
-  position: relative; z-index: -1; color: inherit; padding: 3px 2px; border-radius: 10px;
-  background: rgba(var(--c), var(--a));
-  box-shadow: 0 0 16px 7px rgba(var(--c), var(--a));
-  box-decoration-break: clone; -webkit-box-decoration-break: clone;
-  transition: background .3s, box-shadow .3s;
+/* One word of a highlighted sentence: a block with a roof (the word) and walls down to the page. */
+.w {
+  --H: 0px; --k: 255, 255, 255; --e: calc(var(--H) * var(--f, 1));
+  display: inline-block; position: relative; white-space: pre; font-weight: 600; line-height: 1.5;
+  transform-style: preserve-3d; transform: translateZ(var(--e));
+  transition: transform .7s cubic-bezier(.2, .9, .3, 1.1), background .4s, color .4s;
 }
-mark[title] { cursor: help; }
-body:not(.hide-critical) mark.critical { --c: var(--critical); --a: .3; color: var(--critical-ink); font-weight: 550; }
-body:not(.hide-main) mark.main { --c: var(--main); --a: .24; }
-body:not(.hide-background) mark.background { --c: var(--background); --a: .26; }
-body mark.critical.signed { --c: var(--ok); --a: .22; color: inherit; font-weight: inherit; }
-.flash { --a: .7 !important; background: rgba(var(--background), .3); border-radius: 8px; transition: background .3s; }
-#doc p.flash { background: rgba(255, 255, 255, .1); border-color: #fff; opacity: 1; }
-mark.flash { background: rgba(var(--c), var(--a)); }
+.w::after { /* front wall */
+  content: ""; position: absolute; left: 0; top: 100%; width: 100%; height: var(--e);
+  background: color-mix(in srgb, rgb(var(--k)) 58%, #000); transform-origin: top; transform: rotateX(-90deg);
+  transition: height .7s cubic-bezier(.2, .9, .3, 1.1);
+}
+.w::before { /* right wall */
+  content: ""; position: absolute; left: 100%; top: 0; width: var(--e); height: 100%;
+  background: color-mix(in srgb, rgb(var(--k)) 38%, #000); transform-origin: left; transform: rotateY(90deg);
+  transition: width .7s cubic-bezier(.2, .9, .3, 1.1);
+}
+.w[title] { cursor: help; }
+body:not(.hide-critical) .w.critical { --k: var(--critical); --H: 32px; background: rgb(var(--k)); color: #2b0906; }
+body:not(.hide-main) .w.main { --k: var(--main); --H: 14px; background: rgb(var(--k)); color: #2a2000; }
+/* Background is pressed into the page instead of raised. */
+body:not(.hide-background) .w.background { --H: -14px; background: rgba(var(--background), .16); color: rgba(170, 200, 255, .75); font-weight: 400; }
+body:not(.hide-background) .w.background::after, body:not(.hide-background) .w.background::before { display: none; }
+body .w.critical.signed { --k: var(--ok); --H: 8px; background: rgb(var(--k)); color: #05301f; }
+.flash { background: rgba(255, 255, 255, .22); border-radius: 6px; }
+.w.flash { box-shadow: 0 0 0 3px #fff; }
+
+.tilt {
+  position: sticky; bottom: 18px; z-index: 4; width: max-content; margin: 26px auto 0;
+  display: flex; align-items: center; gap: 12px; padding: 9px 18px; border-radius: 999px;
+  font-size: 13px; font-weight: 550; line-height: 1; color: var(--muted);
+  background: rgba(20, 22, 40, .82); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); box-shadow: inset 0 0 0 1px var(--line), 0 14px 30px -12px #000;
+}
+.tilt input { width: 150px; accent-color: #fff; }
 
 /* Side panel */
 aside { position: sticky; top: 84px; max-height: calc(100vh - 96px); overflow: auto; padding: 4px; font-size: 14px; scrollbar-width: thin; }
@@ -270,12 +280,10 @@ aside h2 { font-size: 12px; font-weight: 600; text-transform: uppercase; letter-
   .land:not(.mini) .ground { max-width: 400px; }
   .land.mini { width: 120px; height: 90px; }
   aside { position: static; max-height: none; }
-  article { font-size: 17px; perspective: 900px; }
+  article { font-size: 16px; perspective: 900px; }
+  .region { padding: 28px 22px 20px; }
   .region-head { padding-top: 16px; }
-  #doc p { padding: 12px 16px; }
-  body:not(.hide-critical) #doc p.zone-critical { --depth: 18px; }
-  body:not(.hide-main) #doc p.zone-main { --depth: 8px; }
-  body:not(.hide-background) #doc p.zone-background { --depth: -50px; }
-  body #doc p.focus, body #doc p.zone.focus { --depth: 20px; }
+  body:not(.hide-critical) .w.critical { --H: 22px; }
+  body:not(.hide-main) .w.main { --H: 10px; }
   .top { padding: 12px 16px; }
 }
