@@ -8,12 +8,14 @@ text, and the app colours the parts that deserve attention:
 - **Blue**: background you can skim
 - No colour: ordinary text
 
-The reading view is a dark 3D stage, not a page, and depth is used to make
-reading easier. Red paragraphs sit nearest to you, yellow ones a little
-nearer than plain text, and blue ones sink into the distance. The paragraph at
-the middle of the screen is in focus: it comes forward to full clarity while
-the rest stays dimmer, so your eye always knows where it is. A 3D map at the top shows every paragraph as a block
-whose height is its importance: drag to turn it, click a block to jump there.
+The reader treats the document as a place, not a page. You first see the whole
+document from above as a 3D landscape: each section is a district and each
+paragraph a block whose height is its importance, so you can see where the red
+is before reading a word. Click a district to fly down into it and read that
+section; a small copy of the landscape stays in the corner to show where you
+are and to fly back out. Up close, depth still carries importance: red
+paragraphs sit nearest, blue ones sink back, and the paragraph at the middle of
+the screen comes into focus.
 A side panel lists the red and yellow passages so you can jump to them.
 
 ## Bulletproof mode
@@ -54,7 +56,7 @@ The repository has a `render.yaml` blueprint. In Render choose
    (pdf.js for PDF, mammoth for Word, Readability for web pages) and splits it
    into paragraphs and numbered sentences.
 2. **Pre-read** (`lib/analyze.js`): the numbered sentences go to Claude in one
-   request. Claude answers with a short summary and a list of sentence ranges,
+   request. Claude answers with a short summary, the document's sections and a list of sentence ranges,
    each with a level (`background`, `main`, `critical`) and a note saying why.
    The answer is forced into a fixed JSON shape, and the server clamps the
    numbers and removes overlaps before using them.

@@ -77,26 +77,41 @@
     <p>The AI is reading the document…<small>Long documents can take a minute or two.</small></p>
   </div>
 
-  <div id="reader" class="reader" hidden>
-    <header class="intro">
-      <div>
+  <div id="reader" class="reader" data-mode="land" hidden>
+    <div class="main">
+      <header class="intro">
         <h1 id="title"></h1>
         <p id="summary" class="summary"></p>
-      </div>
-      <div class="map-wrap">
-        <div id="map" class="map" aria-label="3D map of the document"></div>
-        <p class="map-hint">Document map · each block is a paragraph, taller means more important · drag to turn · click to jump</p>
-      </div>
-    </header>
-    <article>
-      <div id="doc"></div>
+      </header>
+
+      <!-- The whole document seen from above -->
+      <div id="land" class="land" aria-label="The document as a landscape"></div>
+      <p class="land-hint">Each district is a section and each block a paragraph: the taller, the more it matters. Click a district to fly down and read it.</p>
+
+      <!-- One section, read up close -->
+      <article>
+        <header class="region-head">
+          <div>
+            <button id="back" class="ghost" type="button">↑ Whole document</button>
+            <p id="region-num" class="region-num"></p>
+            <h1 id="region-title"></h1>
+          </div>
+          <div id="map" class="land mini" title="Back to the whole document"></div>
+        </header>
+        <div id="doc"></div>
+        <nav class="region-nav">
+          <button id="prev" class="ghost" type="button"></button>
+          <button id="next" class="ghost" type="button"></button>
+        </nav>
+      </article>
+
       <section id="quiz" class="quiz" hidden>
         <h2>Check your understanding</h2>
         <p id="quiz-locked" class="locked">Sign every red passage to unlock the questions.</p>
         <div id="questions"></div>
       </section>
       <p id="done" class="done" hidden></p>
-    </article>
+    </div>
     <aside>
       <div id="bp" class="bp" hidden>
         <h2>Bulletproof mode</h2>

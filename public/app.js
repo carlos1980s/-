@@ -10,10 +10,12 @@ const show = (which) => {
   document.body.dataset.view = which;
   $("new").hidden = which !== "reader";
 };
+const RANK = { none: 0, background: 1, main: 2, critical: 3 };
+const pad = (n) => String(n).padStart(2, "0");
 
 fetch("/api/config").then((r) => r.json()).then((c) => { $("demo").hidden = !c.demo; });
 
-// File picking and drag and drop
+// ---- Start page ----------------------------------------------------------
 const drop = $("drop");
 const setFile = () => {
   const f = $("file").files[0];
@@ -61,6 +63,7 @@ $("form").addEventListener("submit", async (e) => {
     render(body, bulletproof);
     window.scrollTo(0, 0);
   } catch (err) {
+    console.error(err);
     $("error").textContent = err.message || "Something went wrong.";
     $("error").hidden = false;
     show("start");
@@ -79,23 +82,136 @@ for (const box of document.querySelectorAll(".legend input")) {
   });
 }
 
-// ---- 3D ----------------------------------------------------------------
-// Depth is used to make the document easier to read, not to decorate it.
-// Important paragraphs sit nearer the reader (larger, brighter) and background
-// ones sit further away (smaller, dimmer). The paragraph at the middle of the
-// screen is "in focus": it comes forward to full clarity whatever its level.
+// ---- The document as a place ----------------------------------------------
+// From above, the document is a landscape: each section is a district and each
+// paragraph a block whose height is its importance. Clicking a district flies
+// down into it, where its text is read up close; a small copy of the landscape
+// stays in the corner to show where you are and to fly back out.
+let regions = [];
+let current = -1;
+const reader = $("reader");
 const stage = $("doc");
 
+function buildLand(container, mini) {
+  const ground = el("div", "ground");
+  regions.forEach((r, n) => {
+    const district = el("div", "district");
+    const plot = el("div", "plot");
+    plot.style.setProperty("--cols", Math.max(2, Math.ceil(Math.sqrt(r.paras.length * 1.7))));
+    for (const p of r.paras) {
+      const tower = el("div", `tower ${p.zone}`);
+      tower.append(el("i", "roof"), el("i", "front"), el("i", "side"), el("i", "left"));
+      p.towers.push(tower);
+      if (!mini) {
+        tower.title = p.textContent.trim().slice(0, 90);
+        tower.addEventListener("click", (e) => { e.stopPropagation(); openRegion(n, p); });
+      }
+      plot.append(tower);
+    }
+    district.append(plot);
+    if (!mini) {
+      const label = el("div", "label");
+      const stats = el("span", "stats");
+      for (const level of ["critical", "main"]) {
+        const count = r.paras.filter((p) => p.zone === level).length;
+        if (count) stats.append(el("i", `dot ${level}`), ` ${count}  `);
+      }
+      stats.append(`${Math.max(1, Math.round(r.words / 230))} min`);
+      label.append(el("b", "", pad(n + 1)), ` ${r.title}`, stats);
+      district.append(label);
+      district.addEventListener("click", () => openRegion(n));
+    }
+    (mini ? r.minis : r.districts).push(district);
+    ground.append(district);
+  });
+  container.replaceChildren(ground);
+  if (mini) container.onclick = closeRegion;
+  fitLand(container);
+}
+
+// Scale the landscape so the whole document fits in its frame.
+function fitLand(container) {
+  const ground = container.firstElementChild;
+  if (!ground || !container.clientWidth) return;
+  const mini = container.classList.contains("mini");
+  // On a narrow screen the landscape fits the width and grows as tall as it needs.
+  const narrow = !mini && innerWidth <= 900;
+  container.style.height = "";
+  for (let pass = 0; pass < 4; pass++) {
+    const s = Math.min(
+      (container.clientWidth * 0.94) / ground.offsetWidth,
+      narrow ? 9 : (container.clientHeight * 0.92) / (ground.offsetHeight * 0.6 + (mini ? 20 : 70)),
+      mini ? 1 : 2.6,
+    );
+    ground.style.setProperty("--s", s.toFixed(3));
+    if (narrow) container.style.height = `${ground.offsetHeight * s * 0.62 + 120}px`;
+  }
+}
+addEventListener("resize", () => { fitLand($("land")); fitLand($("map")); placeCamera(); });
+
+function openRegion(n, target) {
+  if (n < 0 || n >= regions.length) return;
+  const land = $("land");
+  const ground = land.firstElementChild;
+  const fromLand = reader.dataset.mode === "land";
+  const reveal = () => {
+    current = n;
+    regions.forEach((r, i) => {
+      r.el.hidden = i !== n;
+      for (const d of r.minis) d.classList.toggle("here", i === n);
+    });
+    $("region-num").textContent = `${pad(n + 1)} / ${pad(regions.length)}`;
+    $("region-title").textContent = regions[n].title;
+    const label = (i, arrow) => regions[i] ? (arrow === "←" ? `← ${pad(i + 1)} ${regions[i].title}` : `${pad(i + 1)} ${regions[i].title} →`) : "";
+    $("prev").textContent = label(n - 1, "←");
+    $("prev").hidden = n === 0;
+    $("next").textContent = n === regions.length - 1 ? "↑ Whole document" : label(n + 1, "→");
+    reader.dataset.mode = "read";
+    fitLand($("map"));
+    if (target) {
+      target.scrollIntoView({ block: "center" });
+      flash(target.matches("p") ? [target] : [target]);
+    } else {
+      window.scrollTo(0, 0);
+    }
+    placeCamera();
+  };
+  if (!fromLand) return reveal();
+  // Fly down: the landscape tilts flat and rushes towards the chosen district.
+  const d = regions[n].districts[0];
+  ground.style.transformOrigin = `${d.offsetLeft + d.offsetWidth / 2}px ${d.offsetTop + d.offsetHeight / 2}px`;
+  land.classList.add("dive");
+  setTimeout(reveal, 620);
+}
+
+function closeRegion() {
+  if (reader.dataset.mode === "land") return;
+  reader.dataset.mode = "land";
+  current = -1;
+  window.scrollTo(0, 0);
+  // Pull back: the landscape rises out of the place we were reading.
+  requestAnimationFrame(() => requestAnimationFrame(() => $("land").classList.remove("dive")));
+}
+
+$("back").addEventListener("click", closeRegion);
+$("prev").addEventListener("click", () => openRegion(current - 1));
+$("next").addEventListener("click", () => (current === regions.length - 1 ? closeRegion() : openRegion(current + 1)));
+addEventListener("keydown", (e) => {
+  if (reader.hidden || reader.dataset.mode !== "read" || e.target.matches("input, textarea")) return;
+  if (e.key === "Escape") closeRegion();
+  if (e.key === "ArrowRight") openRegion(current + 1);
+  if (e.key === "ArrowLeft") openRegion(current - 1);
+});
+
+// While reading, depth carries importance: red paragraphs sit nearest, blue
+// ones furthest, and the paragraph at the middle of the screen is in focus.
 function placeCamera() {
-  if ($("reader").hidden) return;
-  // Keep the vanishing point at the middle of the screen while scrolling.
+  if (reader.hidden || current < 0) return;
   const y = innerHeight / 2 - stage.getBoundingClientRect().top;
   stage.parentElement.style.perspectiveOrigin = `50% ${y}px`;
-  stage.style.transformOrigin = `50% ${y}px`;
-  // Find the paragraph being read: bring it into focus and light up its block on the map.
   const mid = innerHeight / 2;
   let at = null, best = Infinity;
-  for (const p of stage.children) {
+  for (const p of regions[current].paras) {
     const r = p.getBoundingClientRect();
     if (r.bottom < 0) continue;
     if (r.top > innerHeight) break;
@@ -104,110 +220,83 @@ function placeCamera() {
   }
   if (at && !at.classList.contains("focus")) {
     stage.querySelector("p.focus")?.classList.remove("focus");
-    document.querySelector(".tower.here")?.classList.remove("here");
+    for (const t of document.querySelectorAll(".tower.here")) t.classList.remove("here");
     at.classList.add("focus");
-    at.tower?.classList.add("here");
+    for (const t of at.towers) t.classList.add("here");
   }
 }
 addEventListener("scroll", placeCamera, { passive: true });
-addEventListener("resize", placeCamera);
-// The map: a small city where each paragraph is a block and its height is its importance.
-let turn = 35;
-function buildMap(paraEls, zones) {
-  const map = $("map");
-  const rank = { none: 0, background: 1, main: 2, critical: 3 };
-  const group = Math.ceil(paraEls.length / 260); // very long documents: several paragraphs per block
-  const blocks = [];
-  for (let i = 0; i < paraEls.length; i += group) {
-    const zone = zones.slice(i, i + group).sort((a, b) => rank[b] - rank[a])[0];
-    blocks.push({ zone, first: paraEls[i], all: paraEls.slice(i, i + group) });
-  }
-  const cols = Math.max(3, Math.ceil(Math.sqrt(blocks.length * 1.8)));
-  const city = el("div", "city");
-  city.style.setProperty("--cols", cols);
-  city.style.setProperty("--s", Math.max(0.55, Math.min(2.4, 300 / (cols * 22))));
-  city.style.setProperty("--rz", `${turn}deg`);
-  blocks.forEach((b, n) => {
-    const tower = el("div", `tower ${b.zone}`);
-    tower.style.transitionDelay = `${Math.min(n * 12, 900)}ms`;
-    tower.title = b.first.textContent.trim().slice(0, 90);
-    tower.append(el("i", "roof"), el("i", "front"), el("i", "side"));
-    for (const p of b.all) p.tower = tower;
-    tower.addEventListener("click", () => {
-      if (map.dragged) return;
-      b.first.scrollIntoView({ behavior: "smooth", block: "center" });
-      b.first.classList.add("pulse");
-      setTimeout(() => b.first.classList.remove("pulse"), 1800);
-    });
-    city.append(tower);
-  });
-  map.replaceChildren(city);
-  requestAnimationFrame(() => requestAnimationFrame(() => city.classList.add("up")));
-
-  map.onpointerdown = (e) => {
-    const x0 = e.clientX, t0 = turn;
-    map.dragged = false;
-    const move = (m) => {
-      if (Math.abs(m.clientX - x0) > 4) map.dragged = true;
-      turn = Math.max(8, Math.min(80, t0 + (m.clientX - x0) * 0.4));
-      city.style.setProperty("--rz", `${turn}deg`);
-    };
-    const stop = () => { removeEventListener("pointermove", move); removeEventListener("pointerup", stop); };
-    addEventListener("pointermove", move);
-    addEventListener("pointerup", stop);
-  };
-}
 
 function flash(els) {
   els[0]?.scrollIntoView({ behavior: "smooth", block: "center" });
   for (const m of els) {
     m.classList.add("flash");
-    setTimeout(() => m.classList.remove("flash"), 1600);
+    setTimeout(() => m.classList.remove("flash"), 1800);
   }
 }
 
-function render({ title, summary, paragraphs, highlights, questions = [] }, bulletproof) {
+// Go to a sentence wherever it is: open its section first if needed.
+function goTo(els) {
+  if (!els.length) return;
+  const n = regions.findIndex((r) => r.el.contains(els[0]));
+  if (n !== current) {
+    openRegion(n, els[0]);
+    setTimeout(() => flash(els), reader.dataset.mode === "land" ? 700 : 50);
+  } else {
+    flash(els);
+  }
+}
+
+// ---- Render a pre-read ------------------------------------------------------
+function render({ title, summary, paragraphs, sections, highlights, questions = [] }, bulletproof) {
   $("title").textContent = title;
   $("summary").textContent = summary;
+  reader.dataset.mode = "land";
+  $("land").classList.remove("dive");
+  current = -1;
 
   const bySentence = new Map();
   highlights.forEach((h, i) => {
     for (let s = h.from; s <= h.to; s++) bySentence.set(s, i);
   });
 
-  const doc = $("doc");
-  doc.replaceChildren();
   const marks = new Map(); // highlight index -> its <mark> elements
   const sentenceEls = new Map(); // sentence id -> element, for "show me in the text"
-  const rank = { background: 1, main: 2, critical: 3 };
-  const paraEls = [];
-  const zones = [];
-  for (const para of paragraphs) {
+  const paraEls = paragraphs.map((para) => {
     const p = el("p");
-    // The paragraph becomes a zone in the colour of its most important highlight.
-    const zone = para.sentences
+    // The paragraph takes the level of its most important highlight.
+    p.zone = para.sentences
       .map((s) => highlights[bySentence.get(s.id)]?.level)
       .filter(Boolean)
-      .sort((a, b) => rank[b] - rank[a])[0];
-    if (zone) p.className = `zone zone-${zone}`;
-    paraEls.push(p);
-    zones.push(zone || "none");
+      .sort((a, b) => RANK[b] - RANK[a])[0] || "none";
+    if (p.zone !== "none") p.className = `zone zone-${p.zone}`;
+    p.towers = [];
+    p.words = 0;
     for (const s of para.sentences) {
       const i = bySentence.get(s.id);
       const node = el(i === undefined ? "span" : "mark", highlights[i]?.level, s.text);
       if (highlights[i]?.note) node.title = highlights[i].note;
       p.append(node, " ");
+      p.words += s.text.split(/\s+/).length;
       sentenceEls.set(s.id, node);
       if (i !== undefined) {
         if (!marks.has(i)) marks.set(i, []);
         marks.get(i).push(node);
       }
     }
-    doc.append(p);
-  }
+    return p;
+  });
 
-  buildMap(paraEls, zones);
-  placeCamera();
+  regions = (sections?.length ? sections : [{ title: "Document", start: 0, end: paraEls.length - 1 }]).map((sec) => {
+    const paras = paraEls.slice(sec.start, sec.end + 1);
+    const section = el("section", "region");
+    section.hidden = true;
+    section.append(...paras);
+    return { title: sec.title, el: section, paras, districts: [], minis: [], words: paras.reduce((n, p) => n + p.words, 0) };
+  });
+  stage.replaceChildren(...regions.map((r) => r.el));
+  buildLand($("land"), false);
+  buildLand($("map"), true);
 
   // Bulletproof state: which red passages are signed, which questions are answered.
   const critical = highlights.map((h, i) => [h, i]).filter(([h]) => h.level === "critical");
@@ -252,7 +341,7 @@ function render({ title, summary, paragraphs, highlights, questions = [] }, bull
     for (const [h, i] of items) {
       const li = el("li");
       li.append(el("span", "note", h.note || "(no note)"), el("span", "quote", text.get(h.from)));
-      li.addEventListener("click", () => flash(marks.get(i) || []));
+      li.addEventListener("click", () => goTo(marks.get(i) || []));
       if (bulletproof && level === "critical") {
         const sign = el("button", "sign", "Sign");
         sign.type = "button";
@@ -266,8 +355,9 @@ function render({ title, summary, paragraphs, highlights, questions = [] }, bull
           for (const m of marks.get(i) || []) {
             m.classList.add("signed");
             const p = m.parentElement;
-            p.classList.toggle("all-signed", !p.querySelector("mark.critical:not(.signed)"));
-            if (p.tower) p.tower.classList.toggle("signed", p.classList.contains("all-signed"));
+            const all = !p.querySelector("mark.critical:not(.signed)");
+            p.classList.toggle("all-signed", all);
+            for (const t of p.towers) t.classList.toggle("signed", all);
           }
           update();
         });
@@ -285,7 +375,7 @@ function render({ title, summary, paragraphs, highlights, questions = [] }, bull
     div.append(el("h3", "", `${n + 1}. ${q.question}`));
     const feedback = el("p", "feedback");
     const where = el("a", "", "Show me in the text");
-    where.addEventListener("click", () => flash([sentenceEls.get(q.sentence)].filter(Boolean)));
+    where.addEventListener("click", () => goTo([sentenceEls.get(q.sentence)].filter(Boolean)));
     const buttons = q.options.map((opt, k) => {
       const b = el("button", "opt", opt);
       b.type = "button";

@@ -110,34 +110,78 @@ button:disabled { opacity: .4; cursor: default; }
 @keyframes pulse { 50% { opacity: .45; } }
 @keyframes tint { 50% { background: rgba(var(--k), .75); box-shadow: 0 0 16px 4px rgba(var(--k), .45); } }
 
-/* Reader: no page. The document is a stage in 3D. */
-.reader { display: grid; grid-template-columns: minmax(0, 1fr) 330px; gap: 20px 56px; max-width: 1240px; margin: 0 auto 120px; padding: 0 32px; align-items: start; }
-.intro { grid-column: 1 / -1; display: grid; grid-template-columns: minmax(0, 1fr) 400px; gap: 40px; align-items: center; padding: 36px 0 10px; }
-.intro h1 { font: 400 clamp(40px, 5vw, 64px)/1.02 var(--serif); letter-spacing: -.02em; margin-bottom: 18px; overflow-wrap: anywhere; }
-.summary { font-size: 17px; line-height: 1.6; color: var(--muted); max-width: 620px; }
+/* Reader: the document is a place. Seen from above it is a landscape; up close it is text. */
+.reader { display: grid; grid-template-columns: minmax(0, 1fr) 330px; gap: 20px 56px; max-width: 1280px; margin: 0 auto 120px; padding: 0 32px; align-items: start; }
+.intro { padding: 36px 0 0; }
+.intro h1, .region-head h1 { font: 400 clamp(38px, 4.6vw, 60px)/1.02 var(--serif); letter-spacing: -.02em; overflow-wrap: anywhere; }
+.intro h1 { margin-bottom: 16px; }
+.summary { font-size: 17px; line-height: 1.6; color: var(--muted); max-width: 640px; }
+.reader[data-mode="read"] :is(.intro, #land, .land-hint) { display: none; }
+.reader[data-mode="land"] article { display: none; }
 
-/* The map: a city of paragraphs */
-.map { height: 270px; perspective: 900px; display: grid; place-items: center; cursor: grab; user-select: none; touch-action: pan-y; }
-.map:active { cursor: grabbing; }
-.map-hint { text-align: center; font-size: 12px; line-height: 1.5; color: var(--muted); max-width: 300px; margin: 0 auto; }
-.city { display: grid; grid-template-columns: repeat(var(--cols), 16px); gap: 6px; transform-style: preserve-3d; transform: scale(var(--s)) rotateX(58deg) rotateZ(var(--rz)); }
-.tower { position: relative; width: 16px; height: 16px; transform-style: preserve-3d; cursor: pointer; --k: 120, 126, 165; --h: 0px; --to: 2px; transition: --h .9s cubic-bezier(.2, .9, .3, 1.15); }
-.city.up .tower { --h: var(--to); }
-.tower.background { --k: var(--background); --to: 7px; }
-.tower.main { --k: var(--main); --to: 26px; }
-.tower.critical { --k: var(--critical); --to: 58px; }
-.tower.signed { --k: var(--ok); --to: 14px; }
+/* The landscape */
+.land { position: relative; height: min(66vh, 640px); perspective: 1500px; user-select: none; }
+.land-hint { text-align: center; font-size: 13px; color: var(--muted); max-width: 520px; margin: 0 auto; }
+.ground {
+  --s: 1; --tilt: 56deg;
+  position: absolute; left: 50%; top: 50%;
+  display: flex; flex-wrap: wrap; justify-content: center; align-items: flex-end;
+  width: max-content; max-width: 760px; gap: calc(44px / var(--s) + 92px) calc(34px / var(--s));
+  transform-style: preserve-3d; transform: translate(-50%, -50%) scale3d(var(--s), var(--s), var(--s)) rotateX(var(--tilt));
+  transition: transform .75s cubic-bezier(.6, 0, .25, 1), opacity .45s .2s;
+}
+/* Flying down: the ground tilts flat and rushes towards the chosen district. */
+.land.dive .ground { transform: translate(-50%, -50%) scale3d(calc(var(--s) * 4), calc(var(--s) * 4), calc(var(--s) * 4)) rotateX(0deg); opacity: 0; pointer-events: none; }
+.district {
+  position: relative; transform-style: preserve-3d; cursor: pointer;
+  display: grid; place-items: center; min-width: calc(128px / var(--s)); padding: 12px;
+  border-radius: 12px; background: rgba(255, 255, 255, .045); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .1);
+  transition: transform .35s cubic-bezier(.2, .8, .3, 1), background .3s, box-shadow .3s;
+}
+.land:not(.mini) .district:hover { transform: translateZ(16px); background: rgba(255, 255, 255, .1); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .45); }
+.plot { display: grid; grid-template-columns: repeat(var(--cols), 18px); gap: 5px; transform-style: preserve-3d; }
+/* The label stands upright at the front edge of its district, facing the reader. */
+.label {
+  position: absolute; left: 0; top: 100%; width: 100%; margin-top: calc(7px / var(--s));
+  transform-origin: top left; transform: rotateX(calc(var(--tilt) * -1));
+  font-size: calc(12.5px / var(--s)); line-height: 1.35; font-weight: 550; color: var(--ink);
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.label b { color: var(--muted); font-weight: 500; font-variant-numeric: tabular-nums; }
+.label .stats { display: block; font-size: .88em; font-weight: 400; color: var(--muted); white-space: pre; }
+.label .dot { width: .6em; height: .6em; box-shadow: none; }
+
+.tower { position: relative; width: 18px; height: 18px; transform-style: preserve-3d; --k: 108, 114, 150; --h: 3px; transition: --h .5s; }
+.tower.background { --k: var(--background); --h: 8px; }
+.tower.main { --k: var(--main); --h: 28px; }
+.tower.critical { --k: var(--critical); --h: 62px; }
+.tower.signed { --k: var(--ok); --h: 16px; }
 .tower i { position: absolute; display: block; background: rgb(var(--k)); }
 .tower .roof { inset: 0; transform: translateZ(var(--h)); border-radius: 2px; }
-.tower .front { left: 0; top: 100%; width: 100%; height: var(--h); transform-origin: top; transform: rotateX(90deg); filter: brightness(.72); }
+.tower .front { left: 0; top: 100%; width: 100%; height: var(--h); transform-origin: top; transform: rotateX(90deg); filter: brightness(.7); }
 .tower .side { left: 100%; top: 0; width: var(--h); height: 100%; transform-origin: left; transform: rotateY(-90deg); filter: brightness(.5); }
-.tower.none { opacity: .55; }
-.tower:hover .roof, .tower.here .roof { background: #fff; }
-.map { filter: drop-shadow(0 18px 30px rgba(0, 0, 0, .5)); }
+.tower .left { right: 100%; top: 0; width: var(--h); height: 100%; transform-origin: right; transform: rotateY(90deg); filter: brightness(.5); }
+.land:not(.mini) .tower:hover .roof, .tower.here .roof { background: #fff; }
+
+/* The small copy that stays in the corner while reading */
+.land.mini { width: 250px; height: 150px; flex: none; perspective: 700px; cursor: pointer; border-radius: 20px; background: var(--glass); box-shadow: inset 0 0 0 1px var(--line); }
+.land.mini .ground { max-width: 430px; gap: 34px 14px; transition: none; }
+.land.mini .district { min-width: 0; padding: 6px; pointer-events: none; }
+.land.mini .district.here { background: rgba(255, 255, 255, .22); box-shadow: inset 0 0 0 2px #fff; }
+
+/* A section, read up close */
+article { animation: land-in .6s cubic-bezier(.2, .8, .3, 1); }
+@keyframes land-in { from { opacity: 0; transform: scale(.94); } }
+.region-head { display: flex; justify-content: space-between; align-items: flex-end; gap: 30px; padding: 28px 0 26px; }
+.region-num { margin: 22px 0 6px; font-size: 13px; font-weight: 600; letter-spacing: .08em; color: var(--muted); font-variant-numeric: tabular-nums; }
+.region-nav { display: flex; justify-content: space-between; gap: 12px; margin-top: 36px; }
+.region-nav button { padding: 12px 20px; font-size: 15px; max-width: 48%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.region-nav #next { margin-left: auto; }
+@media (prefers-reduced-motion: reduce) { .ground, article { transition: none; animation: none; } }
 
 /* The stage */
-article { perspective: 1300px; font-size: 18px; line-height: 1.85; padding-top: 10px; }
-#doc { transform-style: preserve-3d; }
+article { perspective: 1300px; font-size: 18px; line-height: 1.85; }
+#doc, .region { transform-style: preserve-3d; }
 #doc p {
   --depth: 0px; --z: 255, 255, 255; --za: 0;
   position: relative; isolation: isolate; margin: 0 0 22px; padding: 14px 24px; border-radius: 24px;
@@ -156,7 +200,6 @@ body #doc p.focus { --depth: 40px; opacity: 1; border-color: rgba(255, 255, 255,
 body:not(.hide-critical) #doc p.zone-critical.focus { --depth: 90px; border-color: rgba(var(--critical), .7); }
 body:not(.hide-main) #doc p.zone-main.focus { --depth: 55px; border-color: rgba(var(--main), .5); }
 body #doc p.zone-critical.all-signed { --z: var(--ok); --depth: 14px; box-shadow: none; }
-#doc p.pulse { border-color: #fff !important; box-shadow: 0 0 0 4px rgba(255, 255, 255, .25) !important; opacity: 1 !important; }
 
 /* Each highlight is a soft cloud of light behind the text. */
 mark {
@@ -173,6 +216,7 @@ body:not(.hide-main) mark.main { --c: var(--main); --a: .24; }
 body:not(.hide-background) mark.background { --c: var(--background); --a: .26; }
 body mark.critical.signed { --c: var(--ok); --a: .22; color: inherit; font-weight: inherit; }
 .flash { --a: .7 !important; background: rgba(var(--background), .3); border-radius: 8px; transition: background .3s; }
+#doc p.flash { background: rgba(255, 255, 255, .1); border-color: #fff; opacity: 1; }
 mark.flash { background: rgba(var(--c), var(--a)); }
 
 /* Side panel */
@@ -221,10 +265,13 @@ aside h2 { font-size: 12px; font-weight: 600; text-transform: uppercase; letter-
 
 @media (max-width: 900px) {
   .reader { grid-template-columns: 1fr; padding: 0 14px; }
-  .intro { grid-template-columns: 1fr; gap: 10px; padding-top: 20px; }
-  .map { height: 220px; }
-  aside { position: static; max-height: none; grid-row: 2; }
+  .intro { padding-top: 20px; }
+  .land { height: 52vh; }
+  .land:not(.mini) .ground { max-width: 400px; }
+  .land.mini { width: 120px; height: 90px; }
+  aside { position: static; max-height: none; }
   article { font-size: 17px; perspective: 900px; }
+  .region-head { padding-top: 16px; }
   #doc p { padding: 12px 16px; }
   body:not(.hide-critical) #doc p.zone-critical { --depth: 18px; }
   body:not(.hide-main) #doc p.zone-main { --depth: 8px; }
