@@ -11,7 +11,7 @@ const show = (which) => {
 };
 const RANK = { none: 0, background: 1, main: 2, critical: 3 };
 
-fetch("/api/config").then((r) => r.json()).then((c) => { $("demo").hidden = !c.demo; });
+
 
 // ---- Start page ----------------------------------------------------------
 const drop = $("drop");
