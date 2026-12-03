@@ -26,13 +26,13 @@ h1, h2, h3, p { margin: 0; }
 .sky i:nth-child(1) { background: rgb(var(--background)); top: -22vmax; left: -14vmax; }
 .sky i:nth-child(2) { background: rgb(var(--main)); top: -8vmax; right: -24vmax; animation-delay: -9s; opacity: .26; }
 .sky i:nth-child(3) { background: rgb(var(--critical)); bottom: -32vmax; left: 28vw; animation-delay: -17s; opacity: .2; }
-body[data-view="reader"] .sky i { opacity: 0; }
+body[data-view="reader"] .sky i, body[data-view="start"] .sky i { opacity: 0; }
 @keyframes drift { to { transform: translate(6vmax, 4vmax) scale(1.12); } }
 @media (prefers-reduced-motion: reduce) { .sky i, .skeleton span { animation: none !important; } }
 
 /* Far behind the reader: quiet photographs, mostly white. Each section has its own. */
 .scene { position: fixed; inset: 0; z-index: -1; opacity: 0; transition: opacity 1s; pointer-events: none; background: #5c6470; }
-body[data-view="reader"] .scene { opacity: 1; }
+body[data-view="reader"] .scene, body[data-view="start"] .scene { opacity: 1; }
 .scene img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 100%; opacity: 0; transition: opacity 3s; filter: saturate(1.15) brightness(.5); }
 .scene img.on { opacity: 1; }
 /* Keep the top of the screen white so headings stay clean. */
@@ -72,7 +72,7 @@ button:disabled { opacity: .4; cursor: default; }
 .example-stage { perspective: 1800px; perspective-origin: 50% 40%; height: min(64vh, 560px); margin-top: 14px; overflow: hidden; -webkit-mask-image: linear-gradient(#000 70%, transparent); mask-image: linear-gradient(#000 70%, transparent); pointer-events: none; }
 .example-doc { transform-style: preserve-3d; transform-origin: 50% 30%; transform: rotateX(34deg); font-size: 17px; line-height: 2.4; animation: example-float 9s ease-in-out infinite alternate; }
 @keyframes example-float { from { transform: rotateX(34deg) rotateZ(-2deg); } to { transform: rotateX(38deg) rotateZ(2deg); } }
-.example-doc p { transform-style: preserve-3d; margin: 0 0 1em; color: rgba(21, 23, 43, .85); }
+.example-doc p { transform-style: preserve-3d; margin: 0 0 1em; color: rgba(255, 255, 255, .9); text-shadow: 0 1px 6px rgba(10, 14, 28, .55); }
 .example-open { position: absolute; left: 50%; bottom: 8px; transform: translateX(-50%); padding: 12px 22px; font-size: 15px; background: #fff; box-shadow: 0 0 0 1px var(--line), 0 14px 30px -12px rgba(21, 23, 43, .4); }
 .start-side h1 { font: 400 clamp(34px, 3.6vw, 48px)/1.06 var(--serif); letter-spacing: -.02em; margin: 0 0 14px; text-wrap: balance; }
 .start-side h1 em { font-style: italic; }
@@ -162,8 +162,8 @@ article { perspective: 2200px; font-size: 18px; line-height: 2.5; }
   content: ""; position: absolute; inset: 0; border-radius: 28px; transform: translateZ(-16px);
   background:
     linear-gradient(115deg, transparent 32%, rgba(255, 255, 255, .3) 40%, transparent 48%),
-    linear-gradient(165deg, rgba(255, 255, 255, .74), rgba(255, 255, 255, .66) 60%, rgba(255, 255, 255, .7));
-  backdrop-filter: blur(1.5px); -webkit-backdrop-filter: blur(1.5px);
+    linear-gradient(165deg, rgba(255, 255, 255, .16), rgba(255, 255, 255, .05) 60%, rgba(255, 255, 255, .11));
+  backdrop-filter: blur(3px); -webkit-backdrop-filter: blur(3px);
   box-shadow: inset 0 0 0 1.5px #fff, inset 0 3px 0 #fff, inset 0 -26px 36px -22px rgba(90, 115, 220, .28),
     0 0 0 1px rgba(40, 50, 110, .16);
 }
@@ -171,8 +171,9 @@ article { perspective: 2200px; font-size: 18px; line-height: 2.5; }
   content: ""; position: absolute; left: 26px; right: 26px; top: 100%; height: 14px; transform-origin: top; transform: translateZ(-16px) rotateX(-90deg);
   background: linear-gradient(rgba(255, 255, 255, .8), rgba(170, 190, 245, .35)); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .9), 0 0 0 1px rgba(40, 50, 110, .1);
 }
-#doc p { transform-style: preserve-3d; margin: 0 0 1em; color: rgba(21, 23, 43, .9); transition: color .4s; }
-#doc p.focus { color: var(--ink); }
+#doc p { transform-style: preserve-3d; margin: 0 0 1em; color: rgba(255, 255, 255, .86); text-shadow: 0 1px 6px rgba(10, 14, 28, .55); transition: color .4s; }
+#doc p.focus { color: #fff; }
+.w.critical, .w.main { text-shadow: none; }
 
 /* One word of a highlighted sentence: a block with a roof (the word) and walls down to the page. */
 .w {
@@ -200,13 +201,13 @@ article { perspective: 2200px; font-size: 18px; line-height: 2.5; }
   transition: width .7s cubic-bezier(.2, .9, .3, 1.1);
 }
 .w[title] { cursor: help; }
-body:not(.hide-critical) .w.critical { --k: var(--critical); --H: 32px; background: linear-gradient(rgba(var(--k), .34), rgba(var(--k), .6)); box-shadow: inset 0 1.5px 0 rgba(255, 255, 255, .85), inset 0 -1px 0 rgba(255, 255, 255, .35); color: #4a0d06; }
-body:not(.hide-main) .w.main { --k: var(--main); --H: 14px; background: linear-gradient(rgba(var(--k), .34), rgba(var(--k), .6)); box-shadow: inset 0 1.5px 0 rgba(255, 255, 255, .85), inset 0 -1px 0 rgba(255, 255, 255, .35); color: #3a2c00; }
+body:not(.hide-critical) .w.critical { --k: var(--critical); --H: 32px; background: linear-gradient(rgba(var(--k), .72), rgba(var(--k), .88)); box-shadow: inset 0 1.5px 0 rgba(255, 255, 255, .85), inset 0 -1px 0 rgba(255, 255, 255, .35); color: #4a0d06; }
+body:not(.hide-main) .w.main { --k: var(--main); --H: 14px; background: linear-gradient(rgba(var(--k), .72), rgba(var(--k), .88)); box-shadow: inset 0 1.5px 0 rgba(255, 255, 255, .85), inset 0 -1px 0 rgba(255, 255, 255, .35); color: #3a2c00; }
 /* Background is pressed into the page instead of raised. */
-body:not(.hide-background) .w.background { --H: -10px; background: rgba(var(--background), .2); color: #2c58ad; font-weight: 400; }
+body:not(.hide-background) .w.background { --H: -10px; background: rgba(var(--background), .3); color: #cfe0ff; font-weight: 400; }
 body:not(.hide-background) .w.background::after, body:not(.hide-background) .w.background::before { display: none; }
 .w:not(.critical, .main, .background)::after, .w:not(.critical, .main, .background)::before { display: none; }
-body .w.critical.signed { --k: var(--ok); --H: 8px; background: linear-gradient(rgba(var(--k), .34), rgba(var(--k), .6)); box-shadow: inset 0 1.5px 0 rgba(255, 255, 255, .85), inset 0 -1px 0 rgba(255, 255, 255, .35); color: #05301f; }
+body .w.critical.signed { --k: var(--ok); --H: 8px; background: linear-gradient(rgba(var(--k), .72), rgba(var(--k), .88)); box-shadow: inset 0 1.5px 0 rgba(255, 255, 255, .85), inset 0 -1px 0 rgba(255, 255, 255, .35); color: #05301f; }
 /* The validation tick: a plump little porcelain button with a blue glaze check. Once it has appeared it hops and glints every few seconds. */
 .tick {
   display: inline-block; vertical-align: middle; position: relative; width: 38px; height: 36px; margin: -9px 4px -9px 9px; padding: 0;
@@ -317,3 +318,13 @@ article { animation: land-in .6s cubic-bezier(.2, .8, .3, 1); }
 /* Sign off arriving at the end of the document */
 .bar button.arrive { animation: arrive .5s cubic-bezier(.3, 1.4, .5, 1) both; }
 @keyframes arrive { from { opacity: 0; scale: .6; } }
+
+/* The welcome page has the same look as the reader: a dark scene, clear glass, light text. */
+body[data-view="start"] .start-side h1 { color: #fff; text-shadow: 0 2px 18px rgba(10, 14, 28, .45); }
+body[data-view="start"] .lede { color: rgba(255, 255, 255, .82); }
+body[data-view="start"] .start-side .key, body[data-view="start"] .start-side .key b { color: rgba(255, 255, 255, .9); }
+body[data-view="start"] .eyebrow { background: rgba(255, 255, 255, .14); color: rgba(255, 255, 255, .88); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .35); }
+body[data-view="start"] .start-side .primary { background: #fff; color: var(--ink); box-shadow: 0 14px 30px -12px rgba(0, 0, 0, .55); }
+body[data-view="start"] .bp-row { background: rgba(255, 255, 255, .12); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .4); backdrop-filter: blur(3px); -webkit-backdrop-filter: blur(3px); }
+body[data-view="start"] .bp-row .switch-text strong { color: #fff; }
+body[data-view="start"] .demo { background: rgba(var(--main), .85); color: #3a2c00; }
