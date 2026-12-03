@@ -10,6 +10,15 @@ text, and the app colours the parts that deserve attention:
 
 A side panel lists the red and yellow passages so you can jump to them.
 
+## Bulletproof mode
+
+Tick **Bulletproof mode** before the pre-read when you must be sure you have
+understood a document. You enter your name, sign each red passage one by one,
+and then answer a few multiple-choice questions the AI writes about the
+document. A wrong answer can be retried after rereading the passage. The page
+confirms when everything is signed and answered. Nothing is saved: the record
+lasts only while the page is open.
+
 ## Run it
 
 Needs Node.js 22 or newer and an Anthropic API key.

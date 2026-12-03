@@ -87,6 +87,35 @@ aside h2 { font-size: 13px; text-transform: uppercase; letter-spacing: .04em; co
 .jump .quote { display: block; color: var(--muted); font-size: 13px; margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .jump .none { cursor: default; background: none !important; transform: none !important; color: var(--muted); padding-left: 0; }
 
+.check { display: flex; gap: 10px; align-items: flex-start; margin-top: 18px; font-size: 14px; color: var(--muted); cursor: pointer; }
+.check input { margin-top: 4px; }
+.check strong { color: var(--ink); }
+
+/* Bulletproof mode */
+.bp { background: var(--page); border-radius: 14px; padding: 14px; margin-bottom: 16px; }
+.bp h2 { margin-top: 0; }
+.bp input { width: 100%; padding: 8px 10px; font: inherit; border: 1px solid #d3d7ea; border-radius: 10px; }
+.bp p { margin: 10px 0 0; color: var(--muted); }
+.jump .sign { display: block; margin-top: 8px; padding: 5px 14px; font-size: 13px; background: var(--critical-edge); }
+.jump .signed { display: block; margin-top: 6px; font-size: 13px; color: #1f7a4d; font-weight: 600; }
+.jump li.is-signed { background: rgba(88, 190, 140, .16) !important; }
+body mark.critical.signed { --c: 88, 190, 140; --a: .26; color: inherit; font-weight: inherit; }
+body #doc p.zone-critical.all-signed { --z: 88, 190, 140; }
+
+.quiz { margin-top: 40px; padding-top: 28px; border-top: 1px solid var(--line); }
+.quiz h2 { font-size: 20px; margin: 0 0 12px; }
+.locked { color: var(--muted); background: var(--page); border-radius: 14px; padding: 14px 18px; }
+.q { margin: 0 0 26px; }
+.q h3 { font-size: 17px; line-height: 1.5; margin: 0 0 10px; }
+.q button.opt { display: block; width: 100%; text-align: left; margin: 0 0 8px; padding: 10px 16px; border-radius: 14px; background: var(--page); color: var(--ink); border: 1px solid var(--line); line-height: 1.5; }
+.q button.opt:hover:not(:disabled) { border-color: var(--accent); }
+.q button.opt:disabled { opacity: 1; }
+.q button.opt.right { background: rgba(88, 190, 140, .2); border-color: #3aa873; }
+.q button.opt.wrong { background: rgba(var(--critical), .18); border-color: var(--critical-edge); }
+.q .feedback { font-size: 15px; line-height: 1.5; color: var(--muted); margin: 6px 0 0; }
+.q .feedback a { color: var(--accent); cursor: pointer; text-decoration: underline; }
+.done { margin-top: 28px; padding: 18px 22px; border-radius: 18px; background: rgba(88, 190, 140, .18); font-weight: 600; line-height: 1.5; }
+
 @media (max-width: 860px) {
   .reader { grid-template-columns: 1fr; padding: 0 12px; }
   aside { position: static; max-height: none; order: -1; }

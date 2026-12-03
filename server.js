@@ -33,6 +33,7 @@ app.get("/api/config", (_req, res) => res.json({ demo: DEMO }));
 app.post("/api/preread", upload.single("file"), async (req, res) => {
   try {
     const { text, url, purpose } = req.body ?? {};
+    const bulletproof = req.body?.bulletproof === "1";
     let title = "Pasted text";
     let raw;
 
@@ -58,7 +59,9 @@ app.post("/api/preread", upload.single("file"), async (req, res) => {
       });
     }
 
-    const result = DEMO ? demoAnalyze(paragraphs) : await analyze(paragraphs, purpose?.trim());
+    const result = DEMO
+      ? demoAnalyze(paragraphs, bulletproof)
+      : await analyze(paragraphs, purpose?.trim(), bulletproof);
     res.json({ title, paragraphs, ...result });
   } catch (err) {
     console.error(err);

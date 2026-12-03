@@ -31,6 +31,10 @@
       <label class="field">Why are you reading it? <em>(optional)</em>
         <input id="purpose" type="text" placeholder="e.g. I'm the tenant and I'm about to sign this">
       </label>
+      <label class="check">
+        <input id="bulletproof" type="checkbox">
+        <span><strong>Bulletproof mode</strong><br>Sign every red passage and answer a few questions to confirm you understood the document.</span>
+      </label>
       <button id="go" type="submit">Pre-read</button>
       <p id="error" class="error" role="alert" hidden></p>
     </form>
@@ -46,8 +50,19 @@
       <h1 id="title"></h1>
       <p id="summary" class="summary"></p>
       <div id="doc"></div>
+      <section id="quiz" class="quiz" hidden>
+        <h2>Check your understanding</h2>
+        <p id="quiz-locked" class="locked">Sign every red passage to unlock the questions.</p>
+        <div id="questions"></div>
+      </section>
+      <p id="done" class="done" hidden></p>
     </article>
     <aside>
+      <div id="bp" class="bp" hidden>
+        <h2>Bulletproof mode</h2>
+        <input id="signer" type="text" placeholder="Your name or initials" autocomplete="name">
+        <p id="bp-progress"></p>
+      </div>
       <div class="legend">
         <label><input type="checkbox" data-level="critical" checked><span class="chip critical"></span>Check carefully <b id="n-critical"></b></label>
         <label><input type="checkbox" data-level="main" checked><span class="chip main"></span>Main points <b id="n-main"></b></label>

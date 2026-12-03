@@ -1,4 +1,10 @@
 const $ = (id) => document.getElementById(id);
+const el = (tag, className, text) => {
+  const e = document.createElement(tag);
+  if (className) e.className = className;
+  if (text !== undefined) e.textContent = text;
+  return e;
+};
 const show = (which) => {
   for (const id of ["start", "busy", "reader"]) $(id).hidden = id !== which;
   $("new").hidden = which !== "reader";
@@ -26,18 +32,20 @@ drop.addEventListener("drop", (e) => {
 $("form").addEventListener("submit", async (e) => {
   e.preventDefault();
   $("error").hidden = true;
+  const bulletproof = $("bulletproof").checked;
   const data = new FormData();
   if ($("file").files[0]) data.append("file", $("file").files[0]);
   data.append("url", $("url").value);
   data.append("text", $("text").value);
   data.append("purpose", $("purpose").value);
+  data.append("bulletproof", bulletproof ? "1" : "0");
 
   show("busy");
   try {
     const res = await fetch("/api/preread", { method: "POST", body: data });
     const body = await res.json().catch(() => ({ error: "The server gave an unreadable answer." }));
     if (!res.ok) throw new Error(body.error);
-    render(body);
+    render(body, bulletproof);
     show("reader");
     window.scrollTo(0, 0);
   } catch (err) {
@@ -59,7 +67,15 @@ for (const box of document.querySelectorAll(".legend input")) {
   });
 }
 
-function render({ title, summary, paragraphs, highlights }) {
+function flash(els) {
+  els[0]?.scrollIntoView({ behavior: "smooth", block: "center" });
+  for (const m of els) {
+    m.classList.add("flash");
+    setTimeout(() => m.classList.remove("flash"), 1600);
+  }
+}
+
+function render({ title, summary, paragraphs, highlights, questions = [] }, bulletproof) {
   $("title").textContent = title;
   $("summary").textContent = summary;
 
@@ -71,10 +87,11 @@ function render({ title, summary, paragraphs, highlights }) {
   const doc = $("doc");
   doc.replaceChildren();
   const marks = new Map(); // highlight index -> its <mark> elements
+  const sentenceEls = new Map(); // sentence id -> element, for "show me in the text"
+  const rank = { background: 1, main: 2, critical: 3 };
   for (const para of paragraphs) {
-    const p = document.createElement("p");
+    const p = el("p");
     // The paragraph becomes a zone in the colour of its most important highlight.
-    const rank = { background: 1, main: 2, critical: 3 };
     const zone = para.sentences
       .map((s) => highlights[bySentence.get(s.id)]?.level)
       .filter(Boolean)
@@ -82,21 +99,47 @@ function render({ title, summary, paragraphs, highlights }) {
     if (zone) p.className = `zone zone-${zone}`;
     for (const s of para.sentences) {
       const i = bySentence.get(s.id);
-      if (i === undefined) {
-        p.append(s.text + " ");
-        continue;
+      const node = el(i === undefined ? "span" : "mark", highlights[i]?.level, s.text);
+      if (highlights[i]?.note) node.title = highlights[i].note;
+      p.append(node, " ");
+      sentenceEls.set(s.id, node);
+      if (i !== undefined) {
+        if (!marks.has(i)) marks.set(i, []);
+        marks.get(i).push(node);
       }
-      const h = highlights[i];
-      const mark = document.createElement("mark");
-      mark.className = h.level;
-      mark.textContent = s.text;
-      if (h.note) mark.title = h.note;
-      p.append(mark, " ");
-      if (!marks.has(i)) marks.set(i, []);
-      marks.get(i).push(mark);
     }
     doc.append(p);
   }
+
+  // Bulletproof state: which red passages are signed, which questions are answered.
+  const critical = highlights.map((h, i) => [h, i]).filter(([h]) => h.level === "critical");
+  const signed = new Set();
+  const answered = new Set();
+  const signer = $("signer");
+  signer.value = "";
+  $("bp").hidden = !bulletproof;
+  $("quiz").hidden = !bulletproof || !questions.length;
+  $("done").hidden = true;
+
+  const update = () => {
+    if (!bulletproof) return;
+    const allSigned = signed.size === critical.length;
+    $("bp-progress").textContent =
+      `Signed ${signed.size} of ${critical.length} red passages` +
+      (questions.length ? ` · ${answered.size} of ${questions.length} questions answered` : "");
+    $("quiz-locked").hidden = allSigned;
+    $("questions").hidden = !allSigned;
+    for (const b of document.querySelectorAll(".sign")) b.disabled = !signer.value.trim();
+    const done = allSigned && answered.size === questions.length;
+    $("done").hidden = !done;
+    if (done) {
+      $("done").textContent =
+        `Bulletproof ✓  ${signer.value.trim()} signed ${critical.length} red ` +
+        `passage${critical.length === 1 ? "" : "s"} and answered ${questions.length} ` +
+        `question${questions.length === 1 ? "" : "s"} correctly on ${new Date().toLocaleString()}.`;
+    }
+  };
+  signer.oninput = update;
 
   const text = new Map(paragraphs.flatMap((p) => p.sentences.map((s) => [s.id, s.text])));
   for (const level of ["critical", "main", "background"]) {
@@ -106,26 +149,65 @@ function render({ title, summary, paragraphs, highlights }) {
     if (!list) continue;
     list.replaceChildren();
     if (!items.length) {
-      const li = document.createElement("li");
-      li.className = "none";
-      li.textContent = level === "critical" ? "Nothing flagged." : "None.";
-      list.append(li);
+      list.append(el("li", "none", level === "critical" ? "Nothing flagged." : "None."));
     }
     for (const [h, i] of items) {
-      const li = document.createElement("li");
-      const quote = document.createElement("span");
-      quote.className = "quote";
-      quote.textContent = text.get(h.from);
-      li.append(h.note || "(no note)", quote);
-      li.addEventListener("click", () => {
-        const els = marks.get(i) || [];
-        els[0]?.scrollIntoView({ behavior: "smooth", block: "center" });
-        for (const el of els) {
-          el.classList.add("flash");
-          setTimeout(() => el.classList.remove("flash"), 1600);
-        }
-      });
+      const li = el("li");
+      li.append(h.note || "(no note)", el("span", "quote", text.get(h.from)));
+      li.addEventListener("click", () => flash(marks.get(i) || []));
+      if (bulletproof && level === "critical") {
+        const sign = el("button", "sign", "Sign");
+        sign.type = "button";
+        sign.title = "Enter your name above first";
+        sign.addEventListener("click", (e) => {
+          e.stopPropagation();
+          signed.add(i);
+          const time = new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+          sign.replaceWith(el("span", "signed", `✓ Signed by ${signer.value.trim()} at ${time}`));
+          li.classList.add("is-signed");
+          for (const m of marks.get(i) || []) {
+            m.classList.add("signed");
+            const p = m.parentElement;
+            p.classList.toggle("all-signed", !p.querySelector("mark.critical:not(.signed)"));
+          }
+          update();
+        });
+        li.append(sign);
+      }
       list.append(li);
     }
   }
+
+  // Questions: a wrong answer can be retried; a right one shows the explanation.
+  const box = $("questions");
+  box.replaceChildren();
+  questions.forEach((q, n) => {
+    const div = el("div", "q");
+    div.append(el("h3", "", `${n + 1}. ${q.question}`));
+    const feedback = el("p", "feedback");
+    const where = el("a", "", "Show me in the text");
+    where.addEventListener("click", () => flash([sentenceEls.get(q.sentence)].filter(Boolean)));
+    const buttons = q.options.map((opt, k) => {
+      const b = el("button", "opt", opt);
+      b.type = "button";
+      b.addEventListener("click", () => {
+        if (k === q.answer) {
+          b.classList.add("right");
+          for (const other of buttons) other.disabled = true;
+          feedback.replaceChildren(`Correct. ${q.explanation} `, where);
+          answered.add(n);
+          update();
+        } else {
+          b.classList.add("wrong");
+          b.disabled = true;
+          feedback.replaceChildren("Not quite. Read the passage again and try another answer. ", where);
+        }
+      });
+      return b;
+    });
+    div.append(...buttons, feedback);
+    box.append(div);
+  });
+
+  update();
 }
