@@ -358,6 +358,15 @@ async function explainPassage(input, confirm) {
   }
 }
 onTap($("explainer-ok"), () => { $("explainer").close(); explainerConfirm?.(); });
+// Tapping outside the panel also goes back to the document.
+$("explainer").addEventListener("click", (e) => { if (e.target === $("explainer")) $("explainer").close(); });
+// Back on the document, the passage that was explained is where the reader left it.
+let explainedFrom = null;
+$("explainer").addEventListener("close", () => {
+  if (!explainedFrom || reader.hidden) return;
+  const y = layoutTop(explainedFrom); // where it sits on the screen now
+  if (y < innerHeight * 0.1 || y > innerHeight * 0.7) window.scrollTo(0, Math.max(0, scrollY + y - innerHeight * 0.35));
+});
 
 const sheet = $("sheet");
 onTap($("signoff"), () => { setGlide(false); sheet.showModal(); sheet.scrollTop = 0; });
@@ -461,6 +470,7 @@ function render({ title, paragraphs, highlights, questions = [] }, withSignOff) 
     ask.setAttribute("aria-label", "I don't understand this passage");
     onTap(ask, () => {
       setGlide(false);
+      explainedFrom = blocks[0];
       explainPassage({
         passage: blocks.map((m) => m.textContent).join("").trim(),
         context: around(blocks[0].closest("p")),

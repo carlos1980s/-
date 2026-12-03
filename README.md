@@ -31,7 +31,8 @@ There are three buttons at the bottom:
 Bulletproof mode is always on: it makes sure you have understood a document.
 Every document has at least one red passage to confirm.
 Beside each tick is a cross for "I don't understand": it opens an explanation of the
-passage in plain words, written by the AI on request, and the passage can be confirmed from there. About 7 seconds after a red passage comes into
+passage in plain words, written by the AI on request, and the passage can be confirmed from there.
+Explanations use Claude Sonnet (`EXPLAIN_MODEL` changes that). About 7 seconds after a red passage comes into
 view, a porcelain tick appears beside it; tap it and the passage turns green.
 The page cannot be scrolled past a red passage until you tick it: trying to
 shows the tick at once and a warning. Glide stops there too. **Sign off** then asks a few
