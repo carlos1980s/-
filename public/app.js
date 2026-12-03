@@ -121,15 +121,19 @@ $("open-example").addEventListener("click", () => {
 // A press on a button counts when the finger lifts, without waiting for the
 // phone to turn it into a click (some phone browsers drop that click when the
 // page changed under the finger).
+// One press does one thing: after a press has been handled, the click the
+// phone sends afterwards is ignored everywhere, even if the page moved under
+// the finger and that click would land on a different button.
+let tapHandled = 0;
 function onTap(button, action) {
-  let handled = 0, down = null;
+  let down = null;
   button.addEventListener("pointerdown", (e) => { down = { x: e.clientX, y: e.clientY }; });
   button.addEventListener("pointercancel", () => { down = null; });
   button.addEventListener("pointerup", (e) => {
     if (!down || Math.hypot(e.clientX - down.x, e.clientY - down.y) > 12) return;
-    down = null; handled = Date.now(); action(e);
+    down = null; tapHandled = Date.now(); action(e);
   });
-  button.addEventListener("click", (e) => { if (Date.now() - handled > 700) action(e); });
+  button.addEventListener("click", (e) => { if (Date.now() - tapHandled > 700) action(e); });
 }
 
 // ---- The reader -------------------------------------------------------------
@@ -331,35 +335,56 @@ function around(p) {
 
 // "I don't understand": ask the AI to explain one passage in plain words.
 // Explanations are kept for the visit, so asking twice costs nothing.
-const explained = new Map();
-let explainerConfirm = null;
-async function explainPassage(input, confirm) {
-  const box = $("explainer"), out = $("explainer-text");
-  $("explainer-passage").textContent = input.passage;
-  explainerConfirm = confirm;
+const explained = new Map(); // passage -> the explanations given so far
+const ROUNDS = 3;             // after this many, the honest answer is "ask a person"
+let explainer = null;         // { input, pass } for the passage in the panel
+function showExplanation() {
+  const out = $("explainer-text"), given = explained.get(explainer.input.passage) || [];
+  out.classList.remove("failed", "waiting");
+  out.textContent = given.at(-1) || "";
+  $("explainer-round").textContent = given.length > 1 ? `Another way to put it (${given.length} of ${ROUNDS})` : "";
+  $("explainer-again").disabled = false;
+  $("explainer-again").hidden = given.length >= ROUNDS;
+  $("explainer-aside").textContent = given.length >= ROUNDS
+    ? "Still not clear: carry on, I will ask someone"
+    : "Carry on, I will ask someone";
+}
+async function fetchExplanation() {
+  const { input } = explainer, out = $("explainer-text");
+  const given = explained.get(input.passage) || [];
   out.classList.remove("failed");
-  out.textContent = explained.get(input.passage) || "Putting it in plain words…";
-  out.classList.toggle("waiting", !explained.has(input.passage));
-  box.showModal();
-  box.scrollTop = 0;
-  if (explained.has(input.passage)) return;
+  out.classList.add("waiting");
+  out.textContent = given.length ? "Trying another way…" : "Putting it in plain words…";
+  $("explainer-again").disabled = true;
   try {
-    const res = await fetch("/api/explain", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(input) });
+    const res = await fetch("/api/explain", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ ...input, previous: given }) });
     const body = await res.json().catch(() => ({}));
     if (!res.ok || !body.explanation) throw new Error(body.error || "Could not get an explanation. Try again.");
-    explained.set(input.passage, body.explanation);
-    if ($("explainer-passage").textContent === input.passage) out.textContent = body.explanation;
+    explained.set(input.passage, [...given, body.explanation]);
+    if (explainer?.input === input) showExplanation();
   } catch (err) {
-    if ($("explainer-passage").textContent !== input.passage) return;
-    out.textContent = `${err.message}${input.note ? ` Meanwhile, why it was flagged: ${input.note}` : ""}`;
-    out.classList.add("failed");
-  } finally {
+    if (explainer?.input !== input) return;
     out.classList.remove("waiting");
+    out.classList.add("failed");
+    out.textContent = `${err.message}${!given.length && input.note ? ` Meanwhile, why it was flagged: ${input.note}` : ""}`;
+    $("explainer-again").disabled = false;
+    $("explainer-again").hidden = false;
   }
 }
-onTap($("explainer-ok"), () => { $("explainer").close(); explainerConfirm?.(); });
+function explainPassage(input, pass) {
+  explainer = { input, pass };
+  $("explainer-passage").textContent = input.passage;
+  $("explainer-round").textContent = "";
+  $("explainer-again").hidden = false;
+  $("explainer").showModal();
+  $("explainer").scrollTop = 0;
+  if (explained.has(input.passage)) showExplanation(); else fetchExplanation();
+}
+onTap($("explainer-ok"), () => { $("explainer").close(); explainer?.pass(true); });
+onTap($("explainer-again"), () => { fetchExplanation(); $("explainer").scrollTop = 0; });
+onTap($("explainer-aside"), () => { $("explainer").close(); explainer?.pass(false); });
 // Tapping outside the panel also goes back to the document.
-$("explainer").addEventListener("click", (e) => { if (e.target === $("explainer")) $("explainer").close(); });
+$("explainer").addEventListener("click", (e) => { if (e.target === $("explainer") && Date.now() - tapHandled > 700) $("explainer").close(); });
 // Back on the document, the passage that was explained is where the reader left it.
 let explainedFrom = null;
 $("explainer").addEventListener("close", () => {
@@ -444,6 +469,7 @@ function render({ title, paragraphs, highlights, questions = [] }, withSignOff) 
   // passage has been in front of the reader long enough to have been read.
   const critical = highlights.map((h, i) => [h, i]).filter(([h, i]) => h.level === "critical" && marks.has(i));
   const signed = new Set();
+  const unclear = new Set(); // red passages the reader set aside as not understood
   const answered = new Set();
   let signedOff = false;
   ticks = (bulletproof ? critical : []).map(([, i]) => {
@@ -452,16 +478,21 @@ function render({ title, paragraphs, highlights, questions = [] }, withSignOff) 
     btn.type = "button";
     btn.title = "I have read this";
     btn.setAttribute("aria-label", "Mark this passage as read");
-    onTap(btn, () => {
-      signed.add(i);
+    // A passage is passed either as understood (the tick) or as set aside
+    // ("I still don't understand, I will ask someone"): both let the reader go on.
+    const pass = (understood) => {
+      if (btn.classList.contains("done")) return;
+      (understood ? signed : unclear).add(i);
       btn.classList.add("ripe", "done");
+      btn.classList.toggle("aside", !understood);
       ask.classList.remove("ripe");
-      for (const m of blocks) m.classList.add("signed");
+      for (const m of blocks) { m.classList.add("signed"); m.classList.toggle("unclear", !understood); }
       update();
       if ($("toast").classList.contains("warning")) $("toast").hidden = true;
       atEnd();
       if (glide.waiting) setGlide(true);
-    });
+    };
+    onTap(btn, () => pass(true));
     // Beside the tick, a cross: "I don't understand". It opens a plain-words
     // explanation of the passage; from there the reader can confirm it.
     const ask = el("button", "tick ask");
@@ -476,24 +507,30 @@ function render({ title, paragraphs, highlights, questions = [] }, withSignOff) 
         context: around(blocks[0].closest("p")),
         note: highlights[i].note || "",
         purpose,
-      }, () => btn.classList.contains("done") || btn.dispatchEvent(new Event("click")));
+      }, pass);
     });
     blocks.at(-1).after(btn, ask);
     return { i, btn, ask, first: blocks[0], need: TICK_AFTER, seen: 0 };
   });
 
   const update = () => {
-    const left = critical.length - signed.size;
+    const left = critical.length - signed.size - unclear.size;
     const red = $("sheet-red");
     red.replaceChildren();
     if (!critical.length) red.textContent = "No red passages were flagged in this document.";
-    else if (!left) red.textContent = `You ticked all ${critical.length} red passages.`;
+    else if (!left && !unclear.size) red.textContent = `You ticked all ${critical.length} red passages.`;
+    else if (!left) {
+      red.append(`You ticked ${signed.size} of ${critical.length} red passages and set ${unclear.size} aside as not understood. Ask someone about ${unclear.size === 1 ? "it" : "them"} before you rely on this document. `);
+      const go = el("a", "", unclear.size === 1 ? "Show it" : "Show the first");
+      go.addEventListener("click", () => { sheet.close(); flash(marks.get([...unclear][0])); });
+      red.append(go);
+    }
     else {
       red.append(`You ticked ${signed.size} of ${critical.length} red passages. `);
       const go = el("a", "", "Go to the next one");
       go.addEventListener("click", () => {
         sheet.close();
-        const next = ticks.find((t) => !signed.has(t.i));
+        const next = ticks.find((t) => !signed.has(t.i) && !unclear.has(t.i));
         flash(marks.get(next.i));
       });
       red.append(go);
@@ -546,7 +583,7 @@ function render({ title, paragraphs, highlights, questions = [] }, withSignOff) 
     const who = $("signer").value.trim() || "You";
     $("done").textContent =
       `Signed off ✓  ${who} read "${title}", ticked ${signed.size} of ${critical.length} red ` +
-      `passage${critical.length === 1 ? "" : "s"} and answered ${questions.length} ` +
+      `passage${critical.length === 1 ? "" : "s"}${unclear.size ? ` (${unclear.size} set aside as not understood)` : ""} and answered ${questions.length} ` +
       `question${questions.length === 1 ? "" : "s"} correctly on ${new Date().toLocaleString()}.`;
     $("done").hidden = false;
     $("sheet-end").hidden = true;

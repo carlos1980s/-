@@ -95,9 +95,10 @@ app.post("/api/explain", express.json({ limit: "200kb" }), async (req, res) => {
     const clip = (v, n) => (typeof v === "string" ? v.trim().slice(0, n) : "");
     const passage = clip(req.body?.passage, 4000);
     if (!passage) return res.status(400).json({ error: "No passage to explain." });
-    const input = { passage, context: clip(req.body?.context, 8000), note: clip(req.body?.note, 600), purpose: clip(req.body?.purpose, 600) };
+    const input = { passage, context: clip(req.body?.context, 8000), note: clip(req.body?.note, 600), purpose: clip(req.body?.purpose, 600),
+      previous: (Array.isArray(req.body?.previous) ? req.body.previous : []).slice(0, 3).map((p) => clip(p, 2000)).filter(Boolean) };
     const explanation = DEMO
-      ? `Demo mode: the AI would explain this passage in plain words here.${input.note ? ` Why it was flagged: ${input.note}` : ""}`
+      ? `Demo mode${input.previous.length ? ` (explanation ${input.previous.length + 1})` : ""}: the AI would explain this passage in plain words here.${input.note ? ` Why it was flagged: ${input.note}` : ""}`
       : await explain(input);
     res.json({ explanation });
   } catch (err) {

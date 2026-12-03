@@ -98,7 +98,7 @@
     <ol class="ex-steps">
       <li>Read a red passage. About 7 seconds after it comes into view, a porcelain tick appears beside it.</li>
       <li>Tap the tick: the passage turns green. You cannot scroll past a red passage until you do.</li>
-      <li>Not clear? Tap the ✕ beside the tick and the AI explains the passage in plain words.</li>
+      <li>Not clear? Tap the ✕ beside the tick and the AI explains the passage in plain words, again in another way if needed. Still not clear? Set it aside and carry on: it is noted on your sign-off.</li>
       <li>At the end of the document <b>Sign off</b> appears: press it and answer a few questions about the document.</li>
       <li>Get it right and the document is signed off with your name and the time.</li>
     </ol>
@@ -135,8 +135,11 @@
     <button class="ghost sheet-close dialog-close" type="button">Back</button>
     <h2>In plain words</h2>
     <blockquote id="explainer-passage" class="explainer-passage"></blockquote>
+    <p id="explainer-round" class="explainer-round"></p>
     <p id="explainer-text" class="explainer-text" aria-live="polite"></p>
     <button id="explainer-ok" class="primary" type="button">Now I understand</button>
+    <button id="explainer-again" class="ghost explainer-more" type="button">Still not clear: explain it another way</button>
+    <button id="explainer-aside" class="explainer-aside" type="button">Carry on, I will ask someone</button>
   </dialog>
 
   <dialog id="sheet" class="sheet">

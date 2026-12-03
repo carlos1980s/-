@@ -362,3 +362,14 @@ body .w.critical.signed { box-shadow: inset 0 2px 0 rgba(255, 255, 255, .95), in
 /* The explanation panel is frosted glass, a quarter see-through, so the document stays in sight behind it. */
 #explainer { background: rgba(255, 255, 255, .75); backdrop-filter: blur(22px) saturate(1.3); -webkit-backdrop-filter: blur(22px) saturate(1.3); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .9), 0 -20px 60px -20px rgba(21, 23, 43, .35); }
 #explainer::backdrop { background: rgba(21, 23, 43, .14); backdrop-filter: none; -webkit-backdrop-filter: none; }
+
+/* Further rounds of explanation, and the way on for a passage that stays unclear. */
+.explainer-round { font-size: 13px; font-weight: 600; color: var(--muted); margin: -6px 0 6px; min-height: 0; }
+.explainer-round:empty { display: none; }
+.explainer-more { display: block; width: 100%; margin-top: 10px; padding: 13px 18px; border-radius: 16px; font-size: 15px; font-weight: 600; }
+.explainer-aside { display: block; width: 100%; margin-top: 12px; padding: 8px; background: none; border: 0; font: inherit; font-size: 14.5px; color: var(--muted); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+/* A red passage set aside as not understood: lilac instead of green, so it is never mistaken for a confirmed one. */
+body .w.critical.signed.unclear { --k: 168, 150, 235; color: #2a1f5c; box-shadow: inset 0 2px 0 rgba(255, 255, 255, .95), inset 0 -3px 5px rgba(60, 40, 130, .16); }
+.tick.done.aside { background: radial-gradient(circle at 34% 22%, #fff 0 14%, #e4dcff 40%, #b3a2ee 80%, #9884e0); }
+.tick.done.aside::before { left: 50%; top: 50%; width: 8px; height: 8px; margin: -4px 0 0 -4px; border: 0; border-radius: 50%; background: #3b2a8c; transform: none; }
+.explainer-more:disabled { opacity: .5; }
