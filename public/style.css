@@ -33,10 +33,10 @@ body[data-view="reader"] .sky i, body[data-view="start"] .sky i { opacity: 0; }
 /* Far behind the reader: quiet photographs, mostly white. Each section has its own. */
 .scene { position: fixed; inset: 0; z-index: -1; opacity: 0; transition: opacity 1s; pointer-events: none; background: #1d2a4d; }
 body[data-view="reader"] .scene, body[data-view="start"] .scene { opacity: 1; }
-.scene img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 100%; opacity: 0; transition: opacity 3s; filter: saturate(1.7) contrast(1.1) brightness(.62); }
+.scene img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 100%; opacity: 0; transition: opacity 3s; filter: saturate(1.3) contrast(1.15); }
 .scene img.on { opacity: 1; }
-/* Keep the top of the screen white so headings stay clean. */
-.scene::after { content: ""; position: absolute; inset: 0; background: linear-gradient(rgba(255, 255, 255, .6) 3%, rgba(255, 255, 255, .28) 16%, rgba(255, 255, 255, 0) 34%), linear-gradient(165deg, rgba(28, 52, 120, .5), rgba(60, 40, 110, .42) 55%, rgba(120, 60, 90, .34)); }
+/* A colour laid over the photograph: it darkens it and gives it a hue. */
+.scene::after { content: ""; position: absolute; inset: 0; background: linear-gradient(165deg, #5673c4, #6a5aa6 55%, #8a5f86); mix-blend-mode: multiply; } /* darkens and colours the photograph without a haze over it */
 
 /* Top bar */
 .top { display: flex; align-items: center; justify-content: space-between; padding: 14px 28px; position: sticky; top: 0; z-index: 5; background: var(--bar); backdrop-filter: blur(18px) saturate(1.4); -webkit-backdrop-filter: blur(18px) saturate(1.4); }
@@ -328,3 +328,4 @@ body[data-view="start"] .bp-row { background: rgba(255, 255, 255, .12); box-shad
 body[data-view="start"] .bp-row .switch-text strong { color: #fff; }
 body[data-view="start"] .demo { background: rgba(var(--main), .85); color: #3a2c00; }
 .counts { color: rgba(255, 255, 255, .9); text-shadow: 0 1px 6px rgba(10, 14, 28, .5); }
+.intro h1 { color: #fff; text-shadow: 0 2px 18px rgba(10, 14, 28, .45); }
