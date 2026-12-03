@@ -3,13 +3,14 @@
 //  - the judge (Opus) reads the document and the pre-read and grades it against a rubric,
 //    without being told which model or prompt produced it.
 //
-//   node eval/judge.mjs --prompt v0 --split train [--no-judge]
+//   node eval/judge.mjs --prompt v0 --split train [--name opus-v0] [--no-judge]
 import Anthropic from "@anthropic-ai/sdk";
 import path from "node:path";
 import { paragraphsFromText, segment } from "../lib/extract.js";
 import { count, dataDir, documents, exists, flags, JUDGE, pool, readJson, usage, writeJson } from "./common.mjs";
 
 const opt = flags({ prompt: "v0", split: "train" });
+const name = opt.name || opt.prompt; // the name the run was stored under
 const client = opt["no-judge"] ? null : new Anthropic();
 
 const RUBRIC = `You are grading a "pre-read" of a document. A pre-read marks sentences for a busy reader:
@@ -42,13 +43,13 @@ function locate(sentences, quote) {
   return sentences.filter((s) => { const t = squash(s.text); return t.length > 12 && (q.includes(t) || t.includes(q)); }).map((s) => s.id);
 }
 
-const out = (d) => path.join(dataDir, "scores", opt.prompt, `${d.id}.json`);
-const docs = documents(opt.split).filter((d) => exists(path.join(dataDir, "runs", opt.prompt, `${d.id}.json`)));
+const out = (d) => path.join(dataDir, "scores", name, `${d.id}.json`);
+const docs = documents(opt.split).filter((d) => exists(path.join(dataDir, "runs", name, `${d.id}.json`)));
 const todo = docs.filter((d) => !exists(out(d)));
-console.log(`Scoring ${todo.length} documents (prompt ${opt.prompt}, ${opt.split})…`);
+console.log(`Scoring ${todo.length} documents (run ${name}, ${opt.split})…`);
 
 await pool(todo, 6, async (doc) => {
-  const run = readJson(path.join(dataDir, "runs", opt.prompt, `${doc.id}.json`));
+  const run = readJson(path.join(dataDir, "runs", name, `${doc.id}.json`));
   const paragraphs = segment(paragraphsFromText(doc.text));
   const sentences = paragraphs.flatMap((p) => p.sentences);
   const level = new Map();
@@ -107,7 +108,7 @@ const pct = (a, b) => (b ? `${(100 * a / b).toFixed(1)}%` : "n/a");
 const judged = scores.filter((s) => s.judge);
 const mean = (key) => (judged.length ? (judged.reduce((n, s) => n + s.judge[key], 0) / judged.length).toFixed(2) : "n/a");
 const report = {
-  prompt: opt.prompt, split: opt.split, documents: scores.length,
+  run: name, split: opt.split, documents: scores.length,
   traps_caught: pct(sum((s) => s.hidden.traps_caught), sum((s) => s.hidden.traps)),
   traps_marked_blue: pct(sum((s) => s.hidden.traps_blue), sum((s) => s.hidden.traps)),
   red_that_is_a_trap: pct(sum((s) => s.hidden.red_on_trap), sum((s) => s.hidden.red_sentences)),
@@ -117,6 +118,6 @@ const report = {
   judge: Object.fromEntries(["overall", "red_recall", "red_precision", "yellow", "blue", "notes", "summary"].map((k) => [k, mean(k)])),
   judge_overall_below_3: judged.filter((s) => s.judge.overall < 3).length,
 };
-writeJson(path.join(dataDir, "reports", `${opt.prompt}-${opt.split}.json`), report);
+writeJson(path.join(dataDir, "reports", `${name}-${opt.split}.json`), report);
 console.log(JSON.stringify(report, null, 2));
 if (client) console.log(`Judge tokens: ${usage.input} in, ${usage.output} out.`);

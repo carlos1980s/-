@@ -69,7 +69,7 @@ const jobs = Array.from({ length: Number(n) }, (_, i) => {
 }).filter((j) => !exists(path.join(dataDir, "docs", `${j.id}.json`)));
 
 console.log(`Writing ${jobs.length} documents with ${JUDGE}…`);
-const failed = await pool(jobs, 6, async (job) => {
+const failed = await pool(jobs, 12, async (job) => {
   const message = await client.beta.messages.stream({
     model: JUDGE, max_tokens: 32000, thinking: { type: "adaptive" },
     betas: ["server-side-fallback-2026-07-01"], fallbacks: "default",
