@@ -602,3 +602,49 @@ body[data-view="start"] .bp-row { background: linear-gradient(rgba(255, 255, 255
 }
 /* Porcelain: the round "i" */
 .info { width: 34px; height: 34px; background: radial-gradient(circle at 34% 24%, #fff 0 22%, #f6f7fc 50%, #e2e6f2 100%); box-shadow: inset 0 2px 1px #fff, inset 0 -5px 7px rgba(120, 135, 180, .3), 0 2px 0 rgba(150, 160, 195, .5), 0 10px 14px -6px rgba(40, 50, 100, .45); }
+
+/* ==========================================================================
+   Gloss. Polished glass and glazed porcelain show a hard-edged reflection:
+   a bright band over the upper half that stops at a clean line. Every
+   surface gets one, plus a sharper rim.
+   ========================================================================== */
+:root {
+  --glass-rim: inset 0 2.5px 0 #fff, inset 0 0 0 2px rgba(255, 255, 255, .78), inset 0 -3px 4px rgba(255, 255, 255, .7), 0 0 0 1px rgba(255, 255, 255, .45);
+  --gloss: linear-gradient(rgba(255, 255, 255, .88), rgba(255, 255, 255, .3) 92%, rgba(255, 255, 255, .12));
+  --porcelain: radial-gradient(62% 40% at 30% 14%, #fff 0 58%, rgba(255, 255, 255, 0) 60%), radial-gradient(130% 150% at 30% 0%, #fff 0 30%, #f3f5fb 55%, #d9deee 100%);
+  --porcelain-shadow: inset 0 2px 0 #fff, inset 0 -7px 10px rgba(105, 122, 175, .34), inset 0 0 0 1px rgba(255, 255, 255, .9), 0 1.5px 0 rgba(140, 150, 190, .6), 0 14px 22px -10px rgba(40, 50, 100, .45);
+}
+
+/* The card: a curved reflection across its top, like a window catching the sky. */
+.start-side {
+  background:
+    radial-gradient(150% 62% at 38% -24%, rgba(255, 255, 255, .8) 0 49.6%, rgba(255, 255, 255, 0) 50%),
+    linear-gradient(128deg, rgba(255, 255, 255, .5) 0%, rgba(255, 255, 255, .1) 26%, rgba(255, 255, 255, 0) 44%),
+    radial-gradient(130% 55% at 50% 108%, rgba(120, 190, 255, .5), rgba(120, 190, 255, 0) 62%),
+    linear-gradient(170deg, rgba(255, 255, 255, .3), rgba(255, 255, 255, .14));
+  box-shadow: var(--glass-rim), 0 2px 2px rgba(30, 60, 120, .08), 0 50px 76px -36px rgba(20, 60, 130, .65);
+}
+
+/* A wet highlight on everything pressed or coloured */
+.primary, .start-side .key li, body[data-view="start"] .bp-row, .brand, .eyebrow { position: relative; isolation: isolate; }
+.bar { isolation: isolate; } /* stays fixed to the bottom of the screen */
+.primary::before, .start-side .key li::before, body[data-view="start"] .bp-row::before, .brand::before, .eyebrow::before, .bar::before {
+  content: ""; position: absolute; z-index: -1; left: 5px; right: 5px; top: 2.5px; height: 47%; border-radius: 999px 999px 60% 60% / 999px 999px 26% 26%;
+  background: var(--gloss); pointer-events: none;
+}
+.primary::before { left: 7px; right: 7px; top: 3px; height: 45%; background: linear-gradient(rgba(255, 255, 255, .7), rgba(255, 255, 255, .16)); }
+.bar { overflow: visible; }
+.bar::before { height: 42%; opacity: .9; }
+
+/* Deeper colour under the gloss, so the highlight has something to shine against */
+.start-side .key li { background: linear-gradient(rgba(var(--g), .5), rgba(var(--g), .82)); box-shadow: inset 0 1.5px 0 rgba(255, 255, 255, .98), inset 0 0 0 1px rgba(var(--g), .8), inset 0 -5px 8px rgba(255, 255, 255, .42), 0 12px 18px -9px rgba(var(--g), 1), 0 1px 2px rgba(30, 40, 80, .2); color: rgba(21, 23, 43, .86); }
+.primary { background: radial-gradient(90% 100% at 50% 122%, rgba(140, 195, 255, .95), rgba(140, 195, 255, 0) 60%), linear-gradient(rgba(52, 74, 196, .96), rgba(18, 24, 88, .98)); box-shadow: inset 0 1.5px 0 rgba(255, 255, 255, .85), inset 0 0 0 1.5px rgba(150, 185, 255, .6), inset 0 -4px 7px rgba(170, 215, 255, .6), 0 20px 32px -14px rgba(24, 40, 140, .9), 0 2px 3px rgba(20, 30, 90, .35); }
+.info, .tick { box-shadow: inset 0 2.5px 1px #fff, inset 0 -7px 10px rgba(105, 122, 175, .4), inset 0 0 0 1px rgba(255, 255, 255, .95), 0 2px 0 rgba(140, 150, 190, .6), 0 12px 16px -7px rgba(40, 50, 100, .5); }
+.info { background: radial-gradient(58% 36% at 34% 18%, #fff 0 58%, rgba(255, 255, 255, 0) 62%), radial-gradient(circle at 34% 24%, #fff 0 18%, #f1f3fa 50%, #d3d9eb 100%); }
+
+/* The glass sheet of the document, and the red and yellow slabs on it */
+.region::before { box-shadow: inset 0 0 0 2px rgba(255, 255, 255, .95), inset 0 4px 0 #fff, inset 0 -30px 40px -26px rgba(90, 115, 220, .22), 0 0 0 1px rgba(255, 255, 255, .5), 0 50px 70px -46px rgba(30, 45, 95, .55); }
+body:not(.hide-critical) .w.critical, body .w.critical.signed, body:not(.hide-main) .w.main {
+  background: linear-gradient(rgba(255, 255, 255, .78), rgba(255, 255, 255, .3) 46%, rgba(255, 255, 255, 0) 48%), linear-gradient(rgba(var(--k), .82), rgba(var(--k), 1));
+  box-shadow: inset 0 2px 0 rgba(255, 255, 255, .98), inset 0 -3px 5px rgba(0, 0, 0, .1);
+}
