@@ -34,7 +34,8 @@ in place of the AI.
    The answer is forced into a fixed JSON shape, and the server clamps the
    numbers and removes overlaps before using them.
 3. **Show** (`public/`): the browser prints the original text and colours the
-   sentences in those ranges.
+   sentences in those ranges. Each paragraph that holds a highlight also gets
+   a faint tint in the colour of its most important one.
 
 Claude only returns sentence numbers, never text, so the words on screen are
 always the document's own.

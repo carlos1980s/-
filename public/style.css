@@ -42,8 +42,19 @@ button:disabled { opacity: .5; cursor: default; }
 article { background: rgba(255, 255, 255, .86); border: 1px solid var(--line); border-radius: 24px; padding: 48px 56px; font: 17px/1.9 system-ui, sans-serif; box-shadow: 0 20px 60px -30px rgba(60, 70, 140, .35); }
 article h1 { font: 700 26px/1.3 system-ui, sans-serif; letter-spacing: -.01em; margin: 0 0 14px; overflow-wrap: anywhere; }
 .summary { font-size: 15px; line-height: 1.55; color: var(--muted); background: var(--page); border-radius: 14px; padding: 14px 18px; margin: 0 0 32px; }
-#doc { isolation: isolate; }
-#doc p { margin: 0 0 1.3em; }
+#doc p { position: relative; isolation: isolate; margin: 0 0 1.3em; }
+
+/* A paragraph that holds a highlight becomes a faint zone of that colour. */
+#doc p.zone {
+  --z: 0, 0, 0; --za: 0;
+  margin: 0 -20px 1.3em; padding: 10px 20px; border-radius: 22px;
+  background: rgba(var(--z), var(--za));
+  box-shadow: 0 0 22px 10px rgba(var(--z), var(--za));
+  transition: background .3s, box-shadow .3s;
+}
+body:not(.hide-critical) #doc p.zone-critical { --z: var(--critical); --za: .1; }
+body:not(.hide-main) #doc p.zone-main { --z: var(--main); --za: .13; }
+body:not(.hide-background) #doc p.zone-background { --z: var(--background); --za: .12; }
 
 /* Each highlight is a soft cloud of colour behind the text, not a hard marker stroke. */
 mark {
@@ -55,8 +66,8 @@ mark {
   transition: background .3s, box-shadow .3s;
 }
 mark[title] { cursor: help; }
-body:not(.hide-critical) mark.critical { --c: var(--critical); --a: .34; color: #5c1208; font-weight: 550; }
-body:not(.hide-main) mark.main { --c: var(--main); --a: .38; }
+body:not(.hide-critical) mark.critical { --c: var(--critical); --a: .3; color: #5c1208; font-weight: 550; }
+body:not(.hide-main) mark.main { --c: var(--main); --a: .36; }
 body:not(.hide-background) mark.background { --c: var(--background); --a: .26; }
 mark.flash { --a: .7 !important; }
 

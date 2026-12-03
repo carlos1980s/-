@@ -73,6 +73,13 @@ function render({ title, summary, paragraphs, highlights }) {
   const marks = new Map(); // highlight index -> its <mark> elements
   for (const para of paragraphs) {
     const p = document.createElement("p");
+    // The paragraph becomes a zone in the colour of its most important highlight.
+    const rank = { background: 1, main: 2, critical: 3 };
+    const zone = para.sentences
+      .map((s) => highlights[bySentence.get(s.id)]?.level)
+      .filter(Boolean)
+      .sort((a, b) => rank[b] - rank[a])[0];
+    if (zone) p.className = `zone zone-${zone}`;
     for (const s of para.sentences) {
       const i = bySentence.get(s.id);
       if (i === undefined) {
