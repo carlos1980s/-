@@ -125,11 +125,9 @@ const stage = $("doc");
 let paras = [];
 let bulletproof = false;
 
-const restTilt = () => (innerWidth <= 900 ? 26 : 40);
-let tilt = restTilt();
-const setTilt = (deg) => { tilt = Math.max(0, Math.min(restTilt() + 12, deg)); stage.style.setProperty("--tilt", `${tilt}deg`); };
-addEventListener("resize", () => setTilt(restTilt()));
-setTilt(tilt);
+// The page lies at a fixed 25 degrees. Dragging sideways zooms it.
+let zoom = 1;
+const setZoom = (z) => { zoom = Math.max(0.6, Math.min(1.7, z)); stage.style.setProperty("--zoom", zoom); };
 
 $("exit").addEventListener("click", () => {
   setGlide(false);
@@ -139,26 +137,26 @@ $("exit").addEventListener("click", () => {
   window.scrollTo(0, 0);
 });
 
-// The page can be grabbed: a finger or the mouse dragged to the right makes
-// the page steeper, to the left lays it flatter. Double tap puts it back.
-const grab = { id: null, x: 0, tilt: 0, moved: false };
+// The page can be grabbed: a finger or the mouse dragged to the right zooms
+// in, to the left zooms out. Double tap puts it back.
+const grab = { id: null, x: 0, zoom: 1, moved: false };
 stage.addEventListener("pointerdown", (e) => {
   if (e.button || e.target.closest("button, a, input")) return;
-  Object.assign(grab, { id: e.pointerId, x: e.clientX, tilt, moved: false });
+  Object.assign(grab, { id: e.pointerId, x: e.clientX, zoom, moved: false });
 });
 addEventListener("pointermove", (e) => {
   if (e.pointerId !== grab.id) return;
   const dx = e.clientX - grab.x;
   if (!grab.moved && Math.abs(dx) < 8) return;
   if (!grab.moved) { grab.moved = true; stage.classList.add("dragging"); }
-  setTilt(grab.tilt + dx * 0.14);
+  setZoom(grab.zoom * Math.exp(dx * 0.004));
 });
 for (const type of ["pointerup", "pointercancel"]) addEventListener(type, (e) => {
   if (e.pointerId !== grab.id) return;
   grab.id = null;
   stage.classList.remove("dragging");
 });
-stage.addEventListener("dblclick", () => setTilt(restTilt()));
+stage.addEventListener("dblclick", () => setZoom(1));
 
 // The page is tilted around the line across the middle of the screen, so
 // scrolling feels like moving over a surface. The paragraph there is in focus.
@@ -370,7 +368,7 @@ function render({ title, summary, paragraphs, highlights, questions = [] }, with
   $("signoff").hidden = true; // appears at the end of the document
   $("title").textContent = title;
   $("summary").textContent = summary;
-  setTilt(restTilt());
+  setZoom(1);
   glide.stopped.clear();
   $("toast").hidden = true;
 
