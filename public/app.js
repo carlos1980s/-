@@ -127,7 +127,8 @@ let bulletproof = false;
 
 // The page lies at a fixed 25 degrees. Dragging sideways zooms it.
 let zoom = 1;
-const setZoom = (z) => { zoom = Math.max(0.6, Math.min(1.7, z)); stage.style.setProperty("--zoom", zoom); };
+// Never larger than fits: on a narrow screen the page already fills the width.
+const setZoom = (z) => { zoom = Math.max(0.6, Math.min(innerWidth < 700 ? 1.15 : 1.4, z)); stage.style.setProperty("--zoom", zoom); };
 
 $("exit").addEventListener("click", () => {
   setGlide(false);
@@ -139,17 +140,24 @@ $("exit").addEventListener("click", () => {
 
 // The page can be grabbed: a finger or the mouse dragged to the right zooms
 // in, to the left zooms out. Double tap puts it back.
-const grab = { id: null, x: 0, zoom: 1, moved: false };
+// Only a deliberate sideways drag counts: a scroll that leans to one side, or
+// a finger that wanders while reading, must not change the size of the page.
+const grab = { id: null, x: 0, y: 0, zoom: 1, moved: false };
 stage.addEventListener("pointerdown", (e) => {
   if (e.button || e.target.closest("button, a, input")) return;
-  Object.assign(grab, { id: e.pointerId, x: e.clientX, zoom, moved: false });
+  Object.assign(grab, { id: e.pointerId, x: e.clientX, y: e.clientY, zoom, moved: false });
 });
 addEventListener("pointermove", (e) => {
   if (e.pointerId !== grab.id) return;
-  const dx = e.clientX - grab.x;
-  if (!grab.moved && Math.abs(dx) < 8) return;
-  if (!grab.moved) { grab.moved = true; stage.classList.add("dragging"); }
-  setZoom(grab.zoom * Math.exp(dx * 0.004));
+  const dx = e.clientX - grab.x, dy = e.clientY - grab.y;
+  if (!grab.moved) {
+    if (Math.abs(dy) > 14 && Math.abs(dy) > Math.abs(dx)) { grab.id = null; return; } // a scroll, not a zoom
+    if (Math.abs(dx) < 28 || Math.abs(dx) < 3 * Math.abs(dy)) return;
+    grab.moved = true; grab.x = e.clientX; // zoom from where the drag became deliberate
+    stage.classList.add("dragging");
+    return;
+  }
+  setZoom(grab.zoom * Math.exp(dx * 0.0022));
 });
 for (const type of ["pointerup", "pointercancel"]) addEventListener(type, (e) => {
   if (e.pointerId !== grab.id) return;
