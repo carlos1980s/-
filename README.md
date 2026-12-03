@@ -21,7 +21,8 @@ The page can be grabbed: drag it sideways with a finger or the mouse to turn it
 and see the raised text from the side (double tap to straighten it). **Glide**
 scrolls for you at a speed that follows the relief: quick over ordinary text,
 slow on main points, slowest on red, and in bulletproof mode it stops at each
-unsigned red passage. Space starts and pauses it. The reader is white, the page
+unsigned red passage. Space starts and pauses it. Far behind the reader is a quiet scene of
+mountains in morning mist (drawn in SVG, no image files); the page
 is a slab of clear glass, and the right-hand panel (filters, lists, signing) can
 be hidden or shown with the button in the top bar.
 A side panel lists the red and yellow passages so you can jump to them.

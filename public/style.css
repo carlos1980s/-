@@ -29,6 +29,10 @@ body[data-view="reader"] .sky i { opacity: 0; }
 @keyframes drift { to { transform: translate(6vmax, 4vmax) scale(1.12); } }
 @media (prefers-reduced-motion: reduce) { .sky i, .skeleton span { animation: none !important; } }
 
+/* Far behind the reader: mountains in morning mist, pale enough to read over. */
+.scene { position: fixed; inset: 0; width: 100%; height: 100%; z-index: -1; opacity: 0; transition: opacity 1s; pointer-events: none; }
+body[data-view="reader"] .scene { opacity: 1; }
+
 /* Top bar */
 .top { display: flex; align-items: center; justify-content: space-between; padding: 14px 28px; position: sticky; top: 0; z-index: 5; background: var(--bar); backdrop-filter: blur(18px) saturate(1.4); -webkit-backdrop-filter: blur(18px) saturate(1.4); }
 body[data-view="reader"] .top { border-bottom: 1px solid var(--line); }
@@ -179,7 +183,7 @@ article { perspective: 2200px; font-size: 18px; line-height: 2.5; }
 #doc.dragging { transition: none; cursor: grabbing; }
 #doc::before {
   content: ""; position: absolute; inset: 30px 10px -10px; border-radius: 60px; transform: translateZ(-90px);
-  background: rgba(60, 75, 160, .14); filter: blur(34px);
+  background: rgba(40, 60, 110, .18); filter: blur(34px);
 }
 .region { position: relative; transform-style: preserve-3d; padding: 56px 72px 44px; }
 /* The glass: a frosted slab under the text, with a lit top edge and a thick front edge. */
@@ -187,8 +191,8 @@ article { perspective: 2200px; font-size: 18px; line-height: 2.5; }
   content: ""; position: absolute; inset: 0; border-radius: 28px; transform: translateZ(-16px);
   background:
     linear-gradient(115deg, transparent 28%, rgba(255, 255, 255, .7) 40%, transparent 52%),
-    linear-gradient(165deg, rgba(225, 233, 255, .38), rgba(215, 225, 250, .12) 60%, rgba(225, 233, 255, .3));
-  backdrop-filter: blur(7px); -webkit-backdrop-filter: blur(7px);
+    linear-gradient(165deg, rgba(255, 255, 255, .66), rgba(255, 255, 255, .46) 60%, rgba(255, 255, 255, .58));
+  backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
   box-shadow: inset 0 0 0 1.5px #fff, inset 0 3px 0 #fff, inset 0 -26px 36px -22px rgba(90, 115, 220, .28),
     0 0 0 1px rgba(40, 50, 110, .16);
 }
@@ -196,7 +200,7 @@ article { perspective: 2200px; font-size: 18px; line-height: 2.5; }
   content: ""; position: absolute; left: 26px; right: 26px; top: 100%; height: 14px; transform-origin: top; transform: translateZ(-16px) rotateX(-90deg);
   background: linear-gradient(rgba(255, 255, 255, .8), rgba(170, 190, 245, .35)); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .9), 0 0 0 1px rgba(40, 50, 110, .1);
 }
-#doc p { transform-style: preserve-3d; margin: 0 0 1em; color: rgba(21, 23, 43, .58); transition: color .4s; }
+#doc p { transform-style: preserve-3d; margin: 0 0 1em; color: rgba(21, 23, 43, .74); transition: color .4s; }
 #doc p.focus { color: var(--ink); }
 
 /* One word of a highlighted sentence: a block with a roof (the word) and walls down to the page. */
