@@ -116,6 +116,20 @@ $("open-example").addEventListener("click", () => {
   window.scrollTo(0, 0);
 });
 
+// A press on a button counts when the finger lifts, without waiting for the
+// phone to turn it into a click (some phone browsers drop that click when the
+// page changed under the finger).
+function onTap(button, action) {
+  let handled = 0, down = null;
+  button.addEventListener("pointerdown", (e) => { down = { x: e.clientX, y: e.clientY }; });
+  button.addEventListener("pointercancel", () => { down = null; });
+  button.addEventListener("pointerup", (e) => {
+    if (!down || Math.hypot(e.clientX - down.x, e.clientY - down.y) > 12) return;
+    down = null; handled = Date.now(); action(e);
+  });
+  button.addEventListener("click", (e) => { if (Date.now() - handled > 700) action(e); });
+}
+
 // ---- The reader -------------------------------------------------------------
 // One continuous page. It lies tilted in space and the text that matters
 // stands up out of it: red highest, yellow less, blue pressed into the surface.
@@ -181,8 +195,10 @@ function placeCamera() {
   if (reader.hidden) return;
   const article = stage.parentElement;
   const y = innerHeight / 2 - layoutTop(article);
-  article.style.perspectiveOrigin = `50% ${y}px`;
-  stage.style.transformOrigin = `50% ${y - (layoutTop(stage) - layoutTop(article))}px`;
+  const origin = `50% ${y}px`, pivot = `50% ${y - (layoutTop(stage) - layoutTop(article))}px`;
+  // Written only when it changes: a tap must not touch the page's styles.
+  if (article.style.perspectiveOrigin !== origin) article.style.perspectiveOrigin = origin;
+  if (stage.style.transformOrigin !== pivot) stage.style.transformOrigin = pivot;
   const mid = innerHeight / 2;
   let at = null, best = Infinity;
   for (const p of paras) {
@@ -213,7 +229,6 @@ function follow() {
   atEnd();
 }
 requestAnimationFrame(follow);
-for (const type of ["touchmove", "touchend"]) addEventListener(type, () => { seen.y = -1; }, { passive: true });
 
 // Glide: the page scrolls by itself and the speed follows the relief. It
 // hurries over ordinary and background text, slows on main points, crawls past
@@ -249,7 +264,7 @@ function glideStep(now) {
   if (end) return setGlide(false);
   requestAnimationFrame(glideStep);
 }
-$("glide").addEventListener("click", () => setGlide(!glide.on));
+onTap($("glide"), () => setGlide(!glide.on));
 for (const type of ["wheel", "touchmove"]) addEventListener(type, () => { setGlide(false); glide.waiting = false; }, { passive: true });
 addEventListener("keydown", (e) => {
   if (reader.hidden || $("sheet").open || e.target.matches("input, textarea, button")) return;
@@ -336,7 +351,7 @@ function toast(text, warning = false) {
 $("toast").addEventListener("click", () => { $("toast").hidden = true; });
 
 const sheet = $("sheet");
-$("signoff").addEventListener("click", () => { setGlide(false); sheet.showModal(); sheet.scrollTop = 0; });
+onTap($("signoff"), () => { setGlide(false); sheet.showModal(); sheet.scrollTop = 0; });
 $("sheet-close").addEventListener("click", () => sheet.close());
 
 // Build the page: paragraphs of plain sentences and raised word blocks.
@@ -420,7 +435,7 @@ function render({ title, paragraphs, highlights, questions = [] }, withSignOff) 
     btn.type = "button";
     btn.title = "I have read this";
     btn.setAttribute("aria-label", "Mark this passage as read");
-    btn.addEventListener("click", () => {
+    onTap(btn, () => {
       signed.add(i);
       btn.classList.add("ripe", "done");
       for (const m of blocks) m.classList.add("signed");
