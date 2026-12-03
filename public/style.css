@@ -324,3 +324,17 @@ article { animation: land-in .6s cubic-bezier(.2, .8, .3, 1); }
 body[data-view="start"] .bp-row { background: rgba(255, 255, 255, .28); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .8); backdrop-filter: blur(3px); -webkit-backdrop-filter: blur(3px); }
 body[data-view="start"] .eyebrow { background: rgba(255, 255, 255, .4); }
 body[data-view="start"] .lede, body[data-view="start"] .start-side .key, .counts { color: rgba(21, 23, 43, .72); }
+
+/* Red passages are glazed like porcelain: a soft rounded slab with a milky sheen along the top and a warm blush underneath. */
+body:not(.hide-critical) .w.critical, body .w.critical.signed {
+  background:
+    linear-gradient(rgba(255, 255, 255, .62), rgba(255, 255, 255, .16) 38%, rgba(255, 255, 255, 0) 58%),
+    linear-gradient(rgba(var(--k), .78), rgba(var(--k), .96));
+  box-shadow: inset 0 2px 0 rgba(255, 255, 255, .95), inset 0 -3px 5px rgba(120, 20, 30, .16);
+}
+body .w.critical.signed { box-shadow: inset 0 2px 0 rgba(255, 255, 255, .95), inset 0 -3px 5px rgba(10, 80, 50, .16); }
+.w.critical.first { border-radius: 13px 0 0 13px; padding-left: .5em; }
+.w.critical.last { border-radius: 0 13px 13px 0; padding-right: .35em; }
+.w.critical.first.last { border-radius: 13px; }
+.w.critical::after { background: linear-gradient(rgba(var(--k), .9), rgba(255, 255, 255, .55)); border-radius: 0 0 9px 9px; }
+.w.critical.first:not(.last)::before, .w.critical.last::before { background: rgba(var(--k), .5); border-radius: 9px; }
