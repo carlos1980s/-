@@ -732,3 +732,16 @@ body[data-view="start"] .bp-row::before { display: none; }
 .example-doc p { color: rgba(21, 23, 43, .86); }
 .busy { color: #fff; text-shadow: 0 1px 10px rgba(4, 20, 30, .6); }
 .busy small { color: rgba(255, 255, 255, .85); }
+
+/* The welcome panel: over 40% more see-through than before. Less white in the glass and half the blur, so the photograph shows through it. */
+.start-side {
+  background:
+    radial-gradient(150% 62% at 38% -24%, rgba(255, 255, 255, .42) 0 49.6%, rgba(255, 255, 255, 0) 50%),
+    linear-gradient(128deg, rgba(255, 255, 255, .26) 0%, rgba(255, 255, 255, .06) 26%, rgba(255, 255, 255, 0) 44%),
+    linear-gradient(170deg, rgba(255, 255, 255, .4), rgba(255, 255, 255, .3));
+  backdrop-filter: blur(14px) saturate(1.1) brightness(1.08); -webkit-backdrop-filter: blur(14px) saturate(1.1) brightness(1.08);
+}
+/* The small grey words need a little more weight now that more of the picture is behind them */
+body[data-view="start"] .lede { color: rgba(21, 23, 43, .86); text-shadow: 0 1px 0 rgba(255, 255, 255, .55); }
+.label { color: rgba(21, 23, 43, .72); text-shadow: 0 1px 0 rgba(255, 255, 255, .5); }
+.claim { text-shadow: 0 1px 0 rgba(255, 255, 255, .55); }
