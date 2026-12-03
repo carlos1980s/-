@@ -315,3 +315,7 @@ article { animation: land-in .6s cubic-bezier(.2, .8, .3, 1); }
 .toast.warning { background: #fff1ef; color: #9c2318; border: 1px solid rgba(214, 59, 43, .45); font-weight: 600; }
 .tick.nudge { animation: tick-nudge .6s ease both; }
 @keyframes tick-nudge { 0%, 100% { translate: 0; } 20% { translate: -5px; } 40% { translate: 5px; } 60% { translate: -4px; } 80% { translate: 3px; } }
+
+/* Sign off arriving at the end of the document */
+.bar button.arrive { animation: arrive .5s cubic-bezier(.3, 1.4, .5, 1) both; }
+@keyframes arrive { from { opacity: 0; scale: .6; } }

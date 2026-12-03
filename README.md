@@ -23,7 +23,8 @@ There are three buttons at the bottom:
 
 - **Glide / Stop** scrolls for you at a speed that follows the relief: quick
   over ordinary text, slow on main points, slowest on red. Space also toggles it.
-- **Sign off** (bulletproof mode only) opens the questions and the sign-off.
+- **Sign off** (bulletproof mode only, shown once you reach the end of the
+  document) opens the questions and the sign-off.
 - **Exit** goes back to the welcome page.
 
 ## Bulletproof mode

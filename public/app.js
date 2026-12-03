@@ -273,6 +273,18 @@ function gate() {
 }
 addEventListener("scroll", gate, { passive: true });
 
+// Sign off appears once the reader has reached the end of the document.
+function atEnd() {
+  if (reader.hidden || !bulletproof || !$("signoff").hidden) return;
+  if (ticks.some((t) => !t.btn.classList.contains("done"))) return; // red passages come first
+  const max = document.documentElement.scrollHeight - innerHeight;
+  if (scrollY >= max - 40 || layoutTop(stage) + stage.offsetHeight < innerHeight * 0.75) {
+    $("signoff").hidden = false;
+    $("signoff").classList.add("arrive");
+  }
+}
+addEventListener("scroll", atEnd, { passive: true });
+
 // Quiet photographs far behind the page, changing once a minute.
 const scenes = [...document.querySelectorAll(".scene img")];
 let scene = 0;
@@ -355,7 +367,7 @@ function buildPage(paragraphs, highlights, notes) {
 // ---- Render a pre-read ------------------------------------------------------
 function render({ title, summary, paragraphs, highlights, questions = [] }, withSignOff) {
   bulletproof = withSignOff;
-  $("signoff").hidden = !bulletproof;
+  $("signoff").hidden = true; // appears at the end of the document
   $("title").textContent = title;
   $("summary").textContent = summary;
   setTilt(restTilt());
@@ -394,6 +406,7 @@ function render({ title, summary, paragraphs, highlights, questions = [] }, with
       for (const m of blocks) m.classList.add("signed");
       update();
       if ($("toast").classList.contains("warning")) $("toast").hidden = true;
+      atEnd();
       if (glide.waiting) setGlide(true);
     });
     blocks.at(-1).after(btn);
@@ -472,4 +485,5 @@ function render({ title, summary, paragraphs, highlights, questions = [] }, with
   };
   update();
   placeCamera();
+  setTimeout(atEnd, 300); // a document that fits the screen is already at its end
 }
