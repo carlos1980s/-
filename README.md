@@ -1,4 +1,4 @@
-# PreRead
+# Glasspaper
 
 An AI pre-read for long documents. Open a PDF, a Word file, a web page or pasted
 text, and the app colours the parts that deserve attention:

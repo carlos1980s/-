@@ -22,7 +22,7 @@ if (PASSWORD) {
     const [scheme, encoded] = (req.headers.authorization || "").split(" ");
     const given = scheme === "Basic" ? Buffer.from(encoded || "", "base64").toString().split(":").slice(1).join(":") : "";
     if (crypto.timingSafeEqual(hash(given), hash(PASSWORD))) return next();
-    res.set("WWW-Authenticate", 'Basic realm="PreRead"').status(401).send("Password required.");
+    res.set("WWW-Authenticate", 'Basic realm="Glasspaper"').status(401).send("Password required.");
   });
 }
 
@@ -112,5 +112,5 @@ app.post("/api/explain", express.json({ limit: "200kb" }), async (req, res) => {
 
 const port = process.env.PORT || 3000;
 app.listen(port, () => {
-  console.log(`PreRead is running at http://localhost:${port}${DEMO ? " (demo mode, no AI)" : ""}`);
+  console.log(`Glasspaper is running at http://localhost:${port}${DEMO ? " (demo mode, no AI)" : ""}`);
 });
