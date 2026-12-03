@@ -8,36 +8,36 @@ text, and the app colours the parts that deserve attention:
 - **Blue**: background you can skim
 - No colour: ordinary text
 
-The reader treats the document as a place, not a page. You first see the whole
-document from above as a 3D landscape: each section is a district and each
-paragraph a block whose height is its importance, so you can see where the red
-is before reading a word. Click a district to fly down into it and read that
-section; a small copy of the landscape stays in the corner to show where you
-are and to fly back out. Up close the page is a relief: it lies tilted in space
-and the text that matters stands up out of it, word by word. Red sentences
-rise highest, yellow ones less, and blue ones are pressed into the surface. A
-slider lays the page flat again, where it reads as ordinary highlighted text.
-The page can be grabbed: drag it sideways with a finger or the mouse to turn it
-and see the raised text from the side (double tap to straighten it). **Glide**
-scrolls for you at a speed that follows the relief: quick over ordinary text,
-slow on main points, slowest on red, and in bulletproof mode it stops at each
-unsigned red passage. Space starts and pauses it. Far behind the reader are quiet, mostly white
-photographs (misty mountains, trees in fog, a still lake; AI-generated, in
-`public/img`) that change with each section and once a minute; the page
-is a slab of clear glass, and the right-hand panel (filters, lists, signing) can
-be hidden or shown with the button in the top bar.
-A side panel lists the red and yellow passages so you can jump to them.
+The welcome page shows an example (a tenancy agreement, already pre-read) and,
+beside it, **New document** and the **Bulletproof mode** switch. The "i" next to
+the switch explains bulletproof mode with a short animation.
+
+The reader is one continuous page, with no sections and no side panel. The page
+is a slab of clear glass lying tilted in space, and the text that matters stands
+up out of it, word by word: red rises highest, yellow less, and blue is pressed
+into the surface. Tap a highlighted sentence to see the AI's note about it. Drag
+the page sideways with a finger or the mouse to turn it (double tap to
+straighten it). Far behind are quiet, AI-generated photographs (`public/img`)
+that change once a minute.
+
+There are three buttons at the bottom:
+
+- **Glide / Stop** scrolls for you at a speed that follows the relief: quick
+  over ordinary text, slow on main points, slowest on red. Space also toggles it.
+- **Sign off** (bulletproof mode only) opens the questions and the sign-off.
+- **Exit** goes back to the welcome page.
 
 ## Bulletproof mode
 
-Tick **Bulletproof mode** before the pre-read when you must be sure you have
-understood a document. Once a red passage has been in front of you long enough
-to read, a porcelain tick appears beside it; tap it to sign (your name is
-optional). You sign each red passage one by one,
-and then answer a few multiple-choice questions the AI writes about the
-document. A wrong answer can be retried after rereading the passage. The page
-confirms when everything is signed and answered. Nothing is saved: the record
-lasts only while the page is open.
+Switch on **Bulletproof mode** before the pre-read when you must be sure you
+have understood a document. About 20 seconds after a red passage comes into
+view, a porcelain tick appears beside it; tap it and the passage turns green.
+Glide stops at each red passage until you tick it. **Sign off** then asks a few
+multiple-choice questions the AI writes about the document; a wrong answer can
+be retried after rereading the passage. When all are answered correctly you can
+sign off (your name is optional) and the page shows a record of who read it,
+how many red passages were ticked and when. Nothing is saved: the record lasts
+only while the page is open.
 
 ## Run it
 
@@ -68,7 +68,7 @@ The repository has a `render.yaml` blueprint. In Render choose
    (pdf.js for PDF, mammoth for Word, Readability for web pages) and splits it
    into paragraphs and numbered sentences.
 2. **Pre-read** (`lib/analyze.js`): the numbered sentences go to Claude in one
-   request. Claude answers with a short summary, the document's sections and a list of sentence ranges,
+   request. Claude answers with a short summary and a list of sentence ranges,
    each with a level (`background`, `main`, `critical`) and a note saying why.
    The answer is forced into a fixed JSON shape, and the server clamps the
    numbers and removes overlaps before using them.

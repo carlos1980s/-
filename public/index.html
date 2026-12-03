@@ -17,19 +17,41 @@
 
   <header class="top">
     <a class="brand" href="/"><span class="logo"><i></i><i></i><i></i></span>PreRead</a>
-    <span class="top-actions">
-      <button id="side-toggle" class="ghost" hidden aria-pressed="false" title="Show or hide the list of marked passages"><i class="panel-icon"></i><span>Show panel</span></button>
-      <button id="new" class="ghost" hidden>New document</button>
-    </span>
   </header>
 
   <main id="start" class="start">
-    <p class="eyebrow">AI pre-read</p>
-    <h1>Know where to slow down <em>before</em> you start reading.</h1>
-    <p class="lede">Open a long document and the AI colours what matters, so your attention goes where it is needed.</p>
-    <p id="demo" class="demo" hidden>Demo mode: highlights come from keyword rules, not from the AI.</p>
+    <!-- An example, already pre-read -->
+    <section class="example-card">
+      <p class="eyebrow">Example · tenancy agreement</p>
+      <div class="example-stage"><div id="example" class="example-doc"></div></div>
+      <button id="open-example" class="ghost example-open" type="button">Open the example</button>
+    </section>
 
-    <form id="form" class="card">
+    <aside class="start-side">
+      <h1>Know where to slow down <em>before</em> you start reading.</h1>
+      <p class="lede">Open a long document and the AI raises what matters out of the page.</p>
+      <p id="demo" class="demo" hidden>Demo mode: highlights come from keyword rules, not from the AI.</p>
+      <ul class="key">
+        <li><span class="dot critical"></span><b>Red</b> check carefully</li>
+        <li><span class="dot main"></span><b>Yellow</b> main points</li>
+        <li><span class="dot background"></span><b>Blue</b> background</li>
+      </ul>
+      <button id="new" class="primary" type="button">New document</button>
+      <div class="bp-row">
+        <label class="switch">
+          <input id="bulletproof" type="checkbox">
+          <span class="track"></span>
+          <span class="switch-text"><strong>Bulletproof mode</strong></span>
+        </label>
+        <button id="info" class="info" type="button" aria-label="What is bulletproof mode?">i</button>
+      </div>
+    </aside>
+  </main>
+
+  <dialog id="newdoc" class="sheet">
+    <button class="ghost sheet-close dialog-close" type="button">Close</button>
+    <h2>New document</h2>
+    <form id="form" class="newdoc-form">
       <div class="tabs" role="tablist">
         <button type="button" class="tab on" data-tab="file">File</button>
         <button type="button" class="tab" data-tab="link">Link</button>
@@ -55,22 +77,35 @@
         <input id="purpose" class="input" type="text" placeholder="e.g. I'm the tenant and I'm about to sign this">
       </label>
 
-      <label class="switch">
-        <input id="bulletproof" type="checkbox">
-        <span class="track"></span>
-        <span class="switch-text"><strong>Bulletproof mode</strong>Sign every red passage and answer a few questions to confirm you understood.</span>
-      </label>
-
       <button id="go" class="primary" type="submit">Pre-read the document</button>
       <p id="error" class="error" role="alert" hidden></p>
     </form>
+  </dialog>
 
-    <ul class="key">
-      <li><span class="dot critical"></span><b>Red</b> check carefully</li>
-      <li><span class="dot main"></span><b>Yellow</b> main points</li>
-      <li><span class="dot background"></span><b>Blue</b> background</li>
-    </ul>
-  </main>
+  <dialog id="bp-info" class="sheet">
+    <button class="ghost sheet-close dialog-close" type="button">Close</button>
+    <h2>Bulletproof mode</h2>
+    <p class="sheet-red">For documents you must be sure you understood. You confirm each red passage, then answer a few questions.</p>
+    <!-- A looping miniature of what happens -->
+    <div class="explain" aria-hidden="true">
+      <div class="ex-page">
+        <span class="ex-line" style="width:82%"></span>
+        <span class="ex-row"><b class="ex-red">A late fee of $75 applies.</b><i class="tick ex-tick"></i><i class="ex-tap"></i></span>
+        <span class="ex-line" style="width:64%"></span>
+      </div>
+      <div class="ex-quiz">
+        <strong>How much is the late fee?</strong>
+        <span class="ex-opt">$200</span><span class="ex-opt ex-right">$75</span>
+      </div>
+      <div class="ex-stamp">Signed off ✓</div>
+    </div>
+    <ol class="ex-steps">
+      <li>Read a red passage. About 20 seconds after it comes into view, a porcelain tick appears beside it.</li>
+      <li>Tap the tick: the passage turns green.</li>
+      <li>Press <b>Sign off</b> and answer a few questions about the document.</li>
+      <li>Get it right and the document is signed off with your name and the time.</li>
+    </ol>
+  </dialog>
 
   <div id="busy" class="busy" hidden>
     <div class="skeleton">
@@ -83,63 +118,34 @@
     <p>The AI is reading the document…<small>Long documents can take a minute or two.</small></p>
   </div>
 
-  <div id="reader" class="reader" data-mode="land" hidden>
-    <div class="main">
-      <header class="intro">
-        <h1 id="title"></h1>
-        <p id="summary" class="summary"></p>
-      </header>
+  <div id="reader" class="reader" hidden>
+    <header class="intro">
+      <h1 id="title"></h1>
+      <p id="summary" class="summary"></p>
+      <p id="counts" class="counts"></p>
+    </header>
+    <article><div id="doc"></div></article>
+    <p id="toast" class="toast" hidden></p>
 
-      <!-- The whole document seen from above -->
-      <div id="land" class="land" aria-label="The document as a landscape"></div>
-      <p class="land-hint">Each district is a section and each block a paragraph: the taller, the more it matters. Click a district to fly down and read it.</p>
-
-      <!-- One section, read up close -->
-      <article>
-        <header class="region-head">
-          <div>
-            <button id="back" class="ghost" type="button">↑ Whole document</button>
-            <p id="region-num" class="region-num"></p>
-            <h1 id="region-title"></h1>
-          </div>
-          <div id="map" class="land mini" title="Back to the whole document"></div>
-        </header>
-        <div id="doc"></div>
-        <div class="tilt">
-          <button id="glide" type="button" aria-pressed="false" title="Scroll for me: fast over ordinary text, slow where it matters (Space)"><i></i><span>Glide</span></button>
-          <span class="sep"></span>
-          Flat <input id="tilt" type="range" min="0" max="62" value="40" aria-label="Tilt of the page"> Relief
-        </div>
-        <nav class="region-nav">
-          <button id="prev" class="ghost" type="button"></button>
-          <button id="next" class="ghost" type="button"></button>
-        </nav>
-      </article>
-
-      <section id="quiz" class="quiz" hidden>
-        <h2>Check your understanding</h2>
-        <p id="quiz-locked" class="locked">Read each red passage; a white tick appears beside it. Tap the tick to sign. The questions unlock when all are signed.</p>
-        <div id="questions"></div>
-      </section>
-      <p id="done" class="done" hidden></p>
-    </div>
-    <aside>
-      <div id="bp" class="bp" hidden>
-        <h2>Bulletproof mode</h2>
-        <input id="signer" class="input" type="text" placeholder="Your name (optional, for the record)" autocomplete="name">
-        <p id="bp-progress"></p>
-      </div>
-      <div class="legend">
-        <label><input type="checkbox" data-level="critical" checked><span class="dot critical"></span>Check <b id="n-critical"></b></label>
-        <label><input type="checkbox" data-level="main" checked><span class="dot main"></span>Main <b id="n-main"></b></label>
-        <label><input type="checkbox" data-level="background" checked><span class="dot background"></span>Background <b id="n-background"></b></label>
-      </div>
-      <h2>Check carefully</h2>
-      <ol id="critical-list" class="jump"></ol>
-      <h2>Main points</h2>
-      <ol id="main-list" class="jump"></ol>
-    </aside>
+    <!-- The only controls: glide, sign off, exit -->
+    <nav class="bar">
+      <button id="glide" type="button" aria-pressed="false"><i class="ico play"></i><span>Glide</span></button>
+      <button id="signoff" type="button"><i class="ico check"></i><span>Sign off</span></button>
+      <button id="exit" type="button"><i class="ico cross"></i><span>Exit</span></button>
+    </nav>
   </div>
+
+  <dialog id="sheet" class="sheet">
+    <button id="sheet-close" class="ghost sheet-close" type="button" aria-label="Back to the document">Back</button>
+    <h2>Sign off</h2>
+    <p id="sheet-red" class="sheet-red"></p>
+    <div id="questions"></div>
+    <div id="sheet-end">
+      <input id="signer" class="input" type="text" placeholder="Your name (optional)" autocomplete="name">
+      <button id="confirm" class="primary" type="button" disabled>Sign off</button>
+    </div>
+    <p id="done" class="done" hidden></p>
+  </dialog>
 
   <script src="app.js"></script>
 </body>

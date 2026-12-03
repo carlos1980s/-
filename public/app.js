@@ -8,11 +8,8 @@ const el = (tag, className, text) => {
 const show = (which) => {
   for (const id of ["start", "busy", "reader"]) $(id).hidden = id !== which;
   document.body.dataset.view = which;
-  $("new").hidden = which !== "reader";
-  $("side-toggle").hidden = which !== "reader";
 };
 const RANK = { none: 0, background: 1, main: 2, critical: 3 };
-const pad = (n) => String(n).padStart(2, "0");
 
 fetch("/api/config").then((r) => r.json()).then((c) => { $("demo").hidden = !c.demo; });
 
@@ -47,204 +44,115 @@ for (const tab of document.querySelectorAll(".tab")) {
 $("form").addEventListener("submit", async (e) => {
   e.preventDefault();
   $("error").hidden = true;
-  const bulletproof = $("bulletproof").checked;
+  const withSignOff = $("bulletproof").checked;
   const data = new FormData();
   if (source === "file" && $("file").files[0]) data.append("file", $("file").files[0]);
   if (source === "link") data.append("url", $("url").value);
   if (source === "text") data.append("text", $("text").value);
   data.append("purpose", $("purpose").value);
-  data.append("bulletproof", bulletproof ? "1" : "0");
+  data.append("bulletproof", withSignOff ? "1" : "0");
 
+  $("newdoc").close();
   show("busy");
   try {
     const res = await fetch("/api/preread", { method: "POST", body: data });
     const body = await res.json().catch(() => ({ error: "The server gave an unreadable answer." }));
     if (!res.ok) throw new Error(body.error);
     show("reader");
-    render(body, bulletproof);
+    render(body, withSignOff);
     window.scrollTo(0, 0);
   } catch (err) {
     console.error(err);
     $("error").textContent = err.message || "Something went wrong.";
     $("error").hidden = false;
     show("start");
+    $("newdoc").showModal();
   }
 });
 
-// The right-hand panel (filters, lists, signing) can be put away to leave only the page.
-function setSide(open) {
-  reader.classList.toggle("no-side", !open);
-  $("side-toggle").setAttribute("aria-pressed", open);
-  $("side-toggle").querySelector("span").textContent = open ? "Hide panel" : "Show panel";
-  for (const land of document.querySelectorAll(".land")) fitLand(land);
-  placeCamera();
+$("new").addEventListener("click", () => $("newdoc").showModal());
+$("info").addEventListener("click", () => $("bp-info").showModal());
+for (const d of document.querySelectorAll("dialog")) {
+  // a tap on the dimmed area around a dialog closes it
+  d.addEventListener("click", (e) => { if (e.target === d) d.close(); });
+  d.querySelector(".dialog-close")?.addEventListener("click", () => d.close());
 }
-$("side-toggle").addEventListener("click", () => setSide(reader.classList.contains("no-side")));
 
-$("new").addEventListener("click", () => {
+// The welcome page shows a ready-made example: a short tenancy agreement,
+// pre-read by hand in the same shape the AI returns.
+const SAMPLE = (() => {
+  let id = 0;
+  const paragraphs = [
+    ["This agreement is made between the Landlord and the Tenant for the flat at 14 Mill Lane.", "The building was converted into four flats in 1998 and has been let ever since."],
+    ["The tenancy runs for twelve months from 1 March.", "The Tenant shall pay rent of $1,450 per month, due on the first day of each month.", "A late fee of $75 applies if rent is more than five days late."],
+    ["A deposit of two months' rent is held by the Landlord.", "Deductions may be made for damage beyond normal wear, and are listed in writing."],
+    ["The Tenant keeps the flat clean and reports faults promptly.", "Shelves and pictures may be put up with consent.", "A penalty of $200 applies for alterations made without consent."],
+    ["Either party may end the tenancy by giving 60 days' written notice.", "The Landlord may terminate at once if rent is more than 30 days overdue.", "Keys are returned on the last day."],
+  ].map((sentences) => ({ sentences: sentences.map((text) => ({ id: id++, text })) }));
+  return {
+    title: "Tenancy agreement (example)",
+    summary: "A twelve-month let of a flat. What matters to you as the tenant: $1,450 rent due on the 1st with a $75 late fee after five days, a deposit of two months' rent, a $200 penalty for unapproved alterations, and 60 days' notice to leave.",
+    paragraphs,
+    highlights: [
+      { from: 1, to: 1, level: "background", note: "History of the building; nothing you need to act on." },
+      { from: 2, to: 2, level: "main", note: "The length of the tenancy and its start date." },
+      { from: 3, to: 4, level: "critical", note: "Your core obligation: $1,450 on the 1st, and a $75 fee after only five days." },
+      { from: 5, to: 5, level: "main", note: "The deposit is $2,900, two months of rent." },
+      { from: 9, to: 9, level: "critical", note: "Get consent before changing anything: the penalty is $200." },
+      { from: 10, to: 10, level: "main", note: "How either side ends the tenancy." },
+      { from: 11, to: 11, level: "critical", note: "The landlord can end the tenancy immediately if rent is 30 days overdue." },
+    ],
+    questions: [
+      { question: "When does the late fee apply, and how much is it?", options: ["$75 after five days", "$200 after five days", "$75 after thirty days", "There is no late fee"], answer: 0, sentence: 4, explanation: "Rent more than five days late costs an extra $75." },
+      { question: "How much notice must you give to leave?", options: ["30 days", "60 days in writing", "Twelve months", "None"], answer: 1, sentence: 10, explanation: "Either party gives 60 days' written notice." },
+      { question: "What happens if you alter the flat without consent?", options: ["Nothing", "You lose the deposit", "A $200 penalty", "The tenancy ends"], answer: 2, sentence: 9, explanation: "Alterations without consent carry a $200 penalty." },
+    ],
+  };
+})();
+$("example").replaceChildren(buildPage(SAMPLE.paragraphs, SAMPLE.highlights, false).page);
+$("open-example").addEventListener("click", () => {
+  show("reader");
+  render(SAMPLE, $("bulletproof").checked);
+  window.scrollTo(0, 0);
+});
+
+// ---- The reader -------------------------------------------------------------
+// One continuous page. It lies tilted in space and the text that matters
+// stands up out of it: red highest, yellow less, blue pressed into the surface.
+// Three controls only: Glide, Sign off, Exit.
+const reader = $("reader");
+const stage = $("doc");
+let paras = [];
+let bulletproof = false;
+
+const tilt = () => (innerWidth <= 900 ? 26 : 40);
+const setTilt = () => stage.style.setProperty("--tilt", `${tilt()}deg`);
+addEventListener("resize", setTilt);
+setTilt();
+
+$("exit").addEventListener("click", () => {
+  setGlide(false);
   $("form").reset();
   setFile();
   show("start");
-});
-
-for (const box of document.querySelectorAll(".legend input")) {
-  box.addEventListener("change", () => {
-    document.body.classList.toggle(`hide-${box.dataset.level}`, !box.checked);
-  });
-}
-
-// ---- The document as a place ----------------------------------------------
-// From above, the document is a landscape: each section is a district and each
-// paragraph a block whose height is its importance. Clicking a district flies
-// down into it, where its text is read up close; a small copy of the landscape
-// stays in the corner to show where you are and to fly back out.
-let regions = [];
-let current = -1;
-const reader = $("reader");
-const stage = $("doc");
-
-function buildLand(container, mini) {
-  const ground = el("div", "ground");
-  regions.forEach((r, n) => {
-    const district = el("div", "district");
-    const plot = el("div", "plot");
-    plot.style.setProperty("--cols", Math.max(2, Math.ceil(Math.sqrt(r.paras.length * 1.7))));
-    for (const p of r.paras) {
-      const tower = el("div", `tower ${p.zone}`);
-      tower.append(el("i", "roof"), el("i", "front"), el("i", "side"), el("i", "left"));
-      p.towers.push(tower);
-      if (!mini) {
-        tower.title = p.textContent.trim().slice(0, 90);
-        tower.addEventListener("click", (e) => { e.stopPropagation(); openRegion(n, p); });
-      }
-      plot.append(tower);
-    }
-    district.append(plot);
-    if (!mini) {
-      const label = el("div", "label");
-      const stats = el("span", "stats");
-      for (const level of ["critical", "main"]) {
-        const count = r.paras.filter((p) => p.zone === level).length;
-        if (count) stats.append(el("i", `dot ${level}`), ` ${count}  `);
-      }
-      stats.append(`${Math.max(1, Math.round(r.words / 230))} min`);
-      label.append(el("b", "", pad(n + 1)), ` ${r.title}`, stats);
-      district.append(label);
-      district.addEventListener("click", () => openRegion(n));
-    }
-    (mini ? r.minis : r.districts).push(district);
-    ground.append(district);
-  });
-  container.replaceChildren(ground);
-  if (mini) container.onclick = closeRegion;
-  fitLand(container);
-}
-
-// Scale the landscape so the whole document fits in its frame.
-function fitLand(container) {
-  const ground = container.firstElementChild;
-  if (!ground || !container.clientWidth) return;
-  const mini = container.classList.contains("mini");
-  // On a narrow screen the landscape fits the width and grows as tall as it needs.
-  const narrow = !mini && innerWidth <= 900;
-  container.style.height = "";
-  for (let pass = 0; pass < 4; pass++) {
-    const s = Math.min(
-      (container.clientWidth * 0.94) / ground.offsetWidth,
-      narrow ? 9 : (container.clientHeight * 0.92) / (ground.offsetHeight * 0.6 + (mini ? 20 : 70)),
-      mini ? 1 : 2.6,
-    );
-    ground.style.setProperty("--s", s.toFixed(3));
-    if (narrow) container.style.height = `${ground.offsetHeight * s * 0.62 + 120}px`;
-  }
-}
-addEventListener("resize", () => { fitLand($("land")); fitLand($("map")); placeCamera(); });
-
-function openRegion(n, target) {
-  if (n < 0 || n >= regions.length) return;
-  setGlide(false);
-  const land = $("land");
-  const ground = land.firstElementChild;
-  const fromLand = reader.dataset.mode === "land";
-  const reveal = () => {
-    current = n;
-    setScene(n);
-    regions.forEach((r, i) => {
-      r.el.hidden = i !== n;
-      for (const d of r.minis) d.classList.toggle("here", i === n);
-    });
-    $("region-num").textContent = `${pad(n + 1)} / ${pad(regions.length)}`;
-    $("region-title").textContent = regions[n].title;
-    const label = (i, arrow) => regions[i] ? (arrow === "←" ? `← ${pad(i + 1)} ${regions[i].title}` : `${pad(i + 1)} ${regions[i].title} →`) : "";
-    $("prev").textContent = label(n - 1, "←");
-    $("prev").hidden = n === 0;
-    $("next").textContent = n === regions.length - 1 ? "↑ Whole document" : label(n + 1, "→");
-    reader.dataset.mode = "read";
-    fitLand($("map"));
-    if (target) {
-      target.scrollIntoView({ block: "center" });
-      flash([target]);
-    } else {
-      window.scrollTo(0, 0);
-    }
-    placeCamera();
-  };
-  if (!fromLand) return reveal();
-  // Fly down: the landscape tilts flat and rushes towards the chosen district.
-  const d = regions[n].districts[0];
-  ground.style.transformOrigin = `${d.offsetLeft + d.offsetWidth / 2}px ${d.offsetTop + d.offsetHeight / 2}px`;
-  land.classList.add("dive");
-  setTimeout(reveal, 620);
-}
-
-function closeRegion() {
-  if (reader.dataset.mode === "land") return;
-  setGlide(false);
-  reader.dataset.mode = "land";
-  current = -1;
   window.scrollTo(0, 0);
-  // Pull back: the landscape rises out of the place we were reading.
-  requestAnimationFrame(() => requestAnimationFrame(() => $("land").classList.remove("dive")));
-}
-
-$("back").addEventListener("click", closeRegion);
-$("prev").addEventListener("click", () => openRegion(current - 1));
-$("next").addEventListener("click", () => (current === regions.length - 1 ? closeRegion() : openRegion(current + 1)));
-addEventListener("keydown", (e) => {
-  if (reader.hidden || reader.dataset.mode !== "read" || e.target.matches("input, textarea")) return;
-  if (e.key === "Escape") closeRegion();
-  if (e.key === "ArrowRight") openRegion(current + 1);
-  if (e.key === "ArrowLeft") openRegion(current - 1);
 });
 
-// Up close the page is a relief: it lies tilted in space and the text that
-// matters stands up out of it, word by word. Red rises highest, yellow less,
-// blue is pressed into the surface. The tilt slider lays the page flat again.
-const tilt = $("tilt");
-const setTilt = () => stage.style.setProperty("--tilt", `${tilt.value}deg`);
-tilt.addEventListener("input", () => { stage.classList.add("dragging"); setTilt(); });
-tilt.addEventListener("change", () => stage.classList.remove("dragging"));
-if (innerWidth <= 900) tilt.value = 28;
-setTilt();
-
-// The page can be grabbed. A finger (or the mouse) dragged sideways turns it
-// on the table, so the raised text can be seen from the side; dragging up and
-// down with the mouse tilts it. A finger moving up and down scrolls as usual.
-// Double tap puts the page straight again.
-const grab = { id: null, x: 0, y: 0, turn: 0, tilt: 0, moved: false };
+// The page can be grabbed: a finger or the mouse dragged sideways turns it on
+// the table so the raised text is seen from the side. Double tap straightens it.
+const grab = { id: null, x: 0, turn: 0, moved: false };
 let turn = 0;
 const setTurn = (deg) => { turn = Math.max(-24, Math.min(24, deg)); stage.style.setProperty("--turn", `${turn}deg`); };
 stage.addEventListener("pointerdown", (e) => {
   if (e.button || e.target.closest("button, a, input")) return;
-  Object.assign(grab, { id: e.pointerId, x: e.clientX, y: e.clientY, turn, tilt: +tilt.value, moved: false });
+  Object.assign(grab, { id: e.pointerId, x: e.clientX, turn, moved: false });
 });
 addEventListener("pointermove", (e) => {
   if (e.pointerId !== grab.id) return;
-  const dx = e.clientX - grab.x, dy = e.clientY - grab.y;
-  if (!grab.moved && Math.hypot(dx, dy) < 6) return;
-  if (!grab.moved) { grab.moved = true; stage.classList.add("dragging"); setGlide(false); }
+  const dx = e.clientX - grab.x;
+  if (!grab.moved && Math.abs(dx) < 8) return;
+  if (!grab.moved) { grab.moved = true; stage.classList.add("dragging"); }
   setTurn(grab.turn + dx * 0.09);
-  if (e.pointerType === "mouse") { tilt.value = grab.tilt - dy * 0.14; setTilt(); }
 });
 for (const type of ["pointerup", "pointercancel"]) addEventListener(type, (e) => {
   if (e.pointerId !== grab.id) return;
@@ -253,68 +161,52 @@ for (const type of ["pointerup", "pointercancel"]) addEventListener(type, (e) =>
 });
 stage.addEventListener("dblclick", () => setTurn(0));
 
-// Reading time for the ticks: a passage counts as "in front of the reader"
-// while it sits in the middle band of the screen in an open section.
-let ticks = [];
-setInterval(() => {
-  if (document.hidden || reader.hidden || reader.dataset.mode !== "read") return;
-  for (const t of ticks) {
-    if (t.btn.classList.contains("ripe") || !t.first.offsetParent) continue;
-    const r = t.first.getBoundingClientRect();
-    const y = (r.top + r.bottom) / 2;
-    if (y < innerHeight * 0.15 || y > innerHeight * 0.8) continue;
-    t.seen += 0.25;
-    if (t.seen >= t.need) t.btn.classList.add("ripe");
-  }
-}, 250);
-
-// Each section gets its own photograph far behind the page.
-const scenes = [...document.querySelectorAll(".scene img")];
-let scene = 0;
-function setScene(n) {
-  scene = ((n % scenes.length) + scenes.length) % scenes.length;
-  scenes.forEach((img, i) => img.classList.toggle("on", i === scene));
+// The page is tilted around the line across the middle of the screen, so
+// scrolling feels like moving over a surface. The paragraph there is in focus.
+// Where an element sits in the untilted layout, as a distance from the top of
+// the screen. (The tilted boxes cannot be measured: far parts of a long page
+// lie behind the camera.) The tilt turns around the middle of the screen, so
+// what the layout puts there is what the reader sees there.
+function layoutTop(e) {
+  let y = -scrollY;
+  for (let n = e; n; n = n.offsetParent) y += n.offsetTop;
+  return y;
 }
-// The photograph also changes by itself once a minute, with a slow cross-fade.
-setInterval(() => { if (!document.hidden && !reader.hidden) setScene(scene + 1); }, 60000);
-
 function placeCamera() {
-  if (reader.hidden || current < 0) return;
-  // The page is tilted around the line across the middle of the screen, so
-  // scrolling feels like moving over a surface instead of up a wall.
+  if (reader.hidden) return;
   const article = stage.parentElement;
-  const y = innerHeight / 2 - article.getBoundingClientRect().top;
+  const y = innerHeight / 2 - layoutTop(article);
   article.style.perspectiveOrigin = `50% ${y}px`;
-  stage.style.transformOrigin = `50% ${y - stage.offsetTop}px`;
+  stage.style.transformOrigin = `50% ${y - (layoutTop(stage) - layoutTop(article))}px`;
   const mid = innerHeight / 2;
   let at = null, best = Infinity;
-  for (const p of regions[current].paras) {
-    const r = p.getBoundingClientRect();
-    if (r.bottom < 0) continue;
-    if (r.top > innerHeight) break;
-    const d = r.top > mid ? r.top - mid : r.bottom < mid ? mid - r.bottom : 0;
+  for (const p of paras) {
+    const top = layoutTop(p), bottom = top + p.offsetHeight;
+    if (bottom < 0) continue;
+    if (top > innerHeight) break;
+    const d = top > mid ? top - mid : bottom < mid ? mid - bottom : 0;
     if (d < best) { best = d; at = p; }
   }
   if (at && !at.classList.contains("focus")) {
     stage.querySelector("p.focus")?.classList.remove("focus");
-    for (const t of document.querySelectorAll(".tower.here")) t.classList.remove("here");
     at.classList.add("focus");
-    for (const t of at.towers) t.classList.add("here");
   }
 }
 addEventListener("scroll", placeCamera, { passive: true });
+addEventListener("resize", placeCamera);
 
-// Glide: the page scrolls by itself, and the speed follows the relief. It
-// hurries over ordinary and background text, slows down on main points and
-// crawls past red ones. In bulletproof mode it stops at each unsigned red passage.
+// Glide: the page scrolls by itself and the speed follows the relief. It
+// hurries over ordinary and background text, slows on main points, crawls past
+// red ones, and stops at each unsigned red passage until its tick is tapped.
 const PACE = { none: 46, background: 84, main: 19, critical: 12 }; // pixels per second
-const glide = { on: false, speed: 0, y: 0, last: 0, stopped: new Set() };
+const glide = { on: false, speed: 0, y: 0, last: 0, stopped: new Set(), waiting: false };
 function setGlide(on) {
   if (on === glide.on) return;
   glide.on = on;
   $("glide").setAttribute("aria-pressed", on);
-  $("glide").querySelector("span").textContent = on ? "Pause" : "Glide";
-  if (!on) return void (stage.dataset.pace = "");
+  $("glide").querySelector("span").textContent = on ? "Stop" : "Glide";
+  if (!on) return;
+  glide.waiting = false;
   glide.y = scrollY; glide.speed = 0; glide.last = performance.now();
   requestAnimationFrame(glideStep);
 }
@@ -324,25 +216,50 @@ function glideStep(now) {
   glide.last = now;
   const p = stage.querySelector("p.focus");
   const zone = p?.zone || "none";
-  if (p && !$("bp").hidden && !glide.stopped.has(p) && p.querySelector(".w.critical:not(.signed)")) {
-    glide.stopped.add(p); // stop once here; pressing Glide again moves on
-    return setGlide(false);
+  if (bulletproof && p && !glide.stopped.has(p) && p.querySelector(".w.critical:not(.signed)")) {
+    glide.stopped.add(p);
+    setGlide(false);
+    glide.waiting = true; // tapping the tick carries on
+    return;
   }
-  stage.dataset.pace = zone;
-  glide.speed += (PACE[zone] - glide.speed) * Math.min(1, dt * 2.5); // ease between speeds
+  glide.speed += (PACE[zone] - glide.speed) * Math.min(1, dt * 2.5);
   glide.y += glide.speed * dt;
-  const end = $("next").getBoundingClientRect().top < innerHeight * 0.6 || glide.y >= document.documentElement.scrollHeight - innerHeight;
+  const end = layoutTop(stage) + stage.offsetHeight < innerHeight * 0.55 || glide.y >= document.documentElement.scrollHeight - innerHeight;
   window.scrollTo(0, glide.y);
   if (end) return setGlide(false);
   requestAnimationFrame(glideStep);
 }
 $("glide").addEventListener("click", () => setGlide(!glide.on));
-for (const type of ["wheel", "touchmove"]) addEventListener(type, () => setGlide(false), { passive: true });
+for (const type of ["wheel", "touchmove"]) addEventListener(type, () => { setGlide(false); glide.waiting = false; }, { passive: true });
 addEventListener("keydown", (e) => {
-  if (reader.hidden || reader.dataset.mode !== "read" || e.target.matches("input, textarea, button")) return;
+  if (reader.hidden || $("sheet").open || e.target.matches("input, textarea, button")) return;
   if (e.key === " ") { e.preventDefault(); setGlide(!glide.on); }
   else if (["ArrowUp", "ArrowDown", "PageUp", "PageDown", "Home", "End"].includes(e.key)) setGlide(false);
 });
+
+// Reading time for the ticks: a red passage counts as read once it has sat in
+// the middle band of the screen for twenty seconds.
+let ticks = [];
+const TICK_AFTER = 20; // seconds a red passage must be in view before its tick appears
+setInterval(() => {
+  if (document.hidden || reader.hidden || $("sheet").open) return;
+  for (const t of ticks) {
+    if (t.btn.classList.contains("ripe")) continue;
+    const y = layoutTop(t.first) + t.first.offsetHeight / 2;
+    if (y < innerHeight * 0.15 || y > innerHeight * 0.8) continue;
+    t.seen += 0.25;
+    if (t.seen >= t.need) t.btn.classList.add("ripe");
+  }
+}, 250);
+
+// Quiet photographs far behind the page, changing once a minute.
+const scenes = [...document.querySelectorAll(".scene img")];
+let scene = 0;
+setInterval(() => {
+  if (document.hidden || reader.hidden) return;
+  scene = (scene + 1) % scenes.length;
+  scenes.forEach((img, i) => img.classList.toggle("on", i === scene));
+}, 60000);
 
 function flash(els) {
   els[0]?.scrollIntoView({ behavior: "smooth", block: "center" });
@@ -352,61 +269,55 @@ function flash(els) {
   }
 }
 
-// Go to a sentence wherever it is: open its section first if needed.
-function goTo(els) {
-  if (!els.length) return;
-  const n = regions.findIndex((r) => r.el.contains(els[0]));
-  if (n !== current) {
-    openRegion(n, els[0]);
-    setTimeout(() => flash(els), reader.dataset.mode === "land" ? 700 : 50);
-  } else {
-    flash(els);
-  }
+// The AI's note on a highlighted sentence, shown when the sentence is tapped.
+let toastTimer;
+function toast(text) {
+  const t = $("toast");
+  t.textContent = text;
+  t.hidden = false;
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => { t.hidden = true; }, 6000);
 }
+$("toast").addEventListener("click", () => { $("toast").hidden = true; });
 
-// ---- Render a pre-read ------------------------------------------------------
-function render({ title, summary, paragraphs, sections, highlights, questions = [] }, bulletproof) {
-  $("title").textContent = title;
-  $("summary").textContent = summary;
-  reader.dataset.mode = "land";
-  $("land").classList.remove("dive");
-  current = -1;
+const sheet = $("sheet");
+$("signoff").addEventListener("click", () => { setGlide(false); sheet.showModal(); sheet.scrollTop = 0; });
+$("sheet-close").addEventListener("click", () => sheet.close());
 
+// Build the page: paragraphs of plain sentences and raised word blocks.
+function buildPage(paragraphs, highlights, notes) {
   const bySentence = new Map();
   highlights.forEach((h, i) => {
     for (let s = h.from; s <= h.to; s++) bySentence.set(s, i);
   });
-
   const marks = new Map(); // highlight index -> its word blocks
   const sentenceEls = new Map(); // sentence id -> its elements, for "show me in the text"
-  const paraEls = paragraphs.map((para) => {
+  let words = 0;
+  const page = el("section", "region");
+  for (const para of paragraphs) {
     const p = el("p");
-    // The paragraph takes the level of its most important highlight.
+    // The paragraph takes the level of its most important highlight; Glide paces by it.
     p.zone = para.sentences
       .map((s) => highlights[bySentence.get(s.id)]?.level)
       .filter(Boolean)
       .sort((a, b) => RANK[b] - RANK[a])[0] || "none";
-    if (p.zone !== "none") p.className = `zone zone-${p.zone}`;
-    p.towers = [];
-    p.words = 0;
     for (const s of para.sentences) {
+      words += s.text.split(/\s+/).length;
       const i = bySentence.get(s.id);
-      p.words += s.text.split(/\s+/).length;
       if (i === undefined) {
         const span = el("span", "", s.text + " ");
         p.append(span);
         sentenceEls.set(s.id, [span]);
         continue;
       }
-      // A highlighted sentence is built word by word: each word is a small block
-      // that rises out of the page (or sinks into it), ramping up at both ends.
       const h = highlights[i];
-      const words = s.text.split(" ");
-      const blocks = words.map((w, k) => {
+      // Each word is its own block so that the raised sentence can wrap over lines.
+      const parts = s.text.split(" ");
+      const blocks = parts.map((w, k) => {
         const b = el("b", `w ${h.level}`, w + " ");
         if (k === 0) b.classList.add("first");
-        if (k === words.length - 1) b.classList.add("last");
-        if (h.note) b.title = h.note;
+        if (k === parts.length - 1) b.classList.add("last");
+        if (notes && h.note) b.addEventListener("click", () => { if (!grab.moved) toast(h.note); });
         return b;
       });
       p.append(...blocks);
@@ -414,119 +325,82 @@ function render({ title, summary, paragraphs, sections, highlights, questions = 
       if (!marks.has(i)) marks.set(i, []);
       marks.get(i).push(...blocks);
     }
-    return p;
-  });
+    page.append(p);
+  }
+  return { page, marks, sentenceEls, words };
+}
 
-  regions = (sections?.length ? sections : [{ title: "Document", start: 0, end: paraEls.length - 1 }]).map((sec) => {
-    const paras = paraEls.slice(sec.start, sec.end + 1);
-    const section = el("section", "region");
-    section.hidden = true;
-    section.append(...paras);
-    return { title: sec.title, el: section, paras, districts: [], minis: [], words: paras.reduce((n, p) => n + p.words, 0) };
-  });
-  stage.replaceChildren(...regions.map((r) => r.el));
-  buildLand($("land"), false);
-  buildLand($("map"), true);
+// ---- Render a pre-read ------------------------------------------------------
+function render({ title, summary, paragraphs, highlights, questions = [] }, withSignOff) {
+  bulletproof = withSignOff;
+  $("signoff").hidden = !bulletproof;
+  $("title").textContent = title;
+  $("summary").textContent = summary;
+  setTurn(0);
+  glide.stopped.clear();
+  $("toast").hidden = true;
 
-  // Bulletproof state: which red passages are signed, which questions are answered.
-  const critical = highlights.map((h, i) => [h, i]).filter(([h]) => h.level === "critical");
+  const { page, marks, sentenceEls, words } = buildPage(paragraphs, highlights, true);
+  paras = [...page.children];
+  stage.replaceChildren(page);
+
+  const count = (level) => highlights.filter((h) => h.level === level).length;
+  const counts = $("counts");
+  counts.replaceChildren();
+  for (const [level, label] of [["critical", "to check"], ["main", "main points"], ["background", "background"]]) {
+    const item = el("span");
+    item.append(el("i", `dot ${level}`), ` ${count(level)} ${label}`);
+    counts.append(item);
+  }
+  counts.append(el("span", "", `${Math.max(1, Math.round(words / 230))} min read`));
+
+  // Signing: each red passage carries a porcelain tick that appears once the
+  // passage has been in front of the reader long enough to have been read.
+  const critical = highlights.map((h, i) => [h, i]).filter(([h, i]) => h.level === "critical" && marks.has(i));
   const signed = new Set();
   const answered = new Set();
-  const signer = $("signer");
-  signer.value = "";
-  $("bp").hidden = !bulletproof;
-  setSide(false); // signing happens on the page; the panel is there if wanted
-  $("quiz").hidden = !bulletproof || !questions.length;
-  $("done").hidden = true;
+  let signedOff = false;
+  ticks = (bulletproof ? critical : []).map(([, i]) => {
+    const blocks = marks.get(i);
+    const btn = el("button", "tick");
+    btn.type = "button";
+    btn.title = "I have read this";
+    btn.setAttribute("aria-label", "Mark this passage as read");
+    btn.addEventListener("click", () => {
+      signed.add(i);
+      btn.classList.add("ripe", "done");
+      for (const m of blocks) m.classList.add("signed");
+      update();
+      if (glide.waiting) setGlide(true);
+    });
+    blocks.at(-1).after(btn);
+    return { i, btn, first: blocks[0], need: TICK_AFTER, seen: 0 };
+  });
 
   const update = () => {
-    if (!bulletproof) return;
-    const allSigned = signed.size === critical.length;
-    $("bp-progress").textContent =
-      `Signed ${signed.size} of ${critical.length} red passages` +
-      (questions.length ? ` · ${answered.size} of ${questions.length} questions answered` : "");
-    $("quiz-locked").hidden = allSigned;
-    $("questions").hidden = !allSigned;
-    const done = allSigned && answered.size === questions.length;
-    $("done").hidden = !done;
-    if (done) {
-      $("done").textContent =
-        `Bulletproof ✓  ${signer.value.trim() || "You"} signed ${critical.length} red ` +
-        `passage${critical.length === 1 ? "" : "s"} and answered ${questions.length} ` +
-        `question${questions.length === 1 ? "" : "s"} correctly on ${new Date().toLocaleString()}.`;
+    const left = critical.length - signed.size;
+    const red = $("sheet-red");
+    red.replaceChildren();
+    if (!critical.length) red.textContent = "No red passages were flagged in this document.";
+    else if (!left) red.textContent = `You ticked all ${critical.length} red passages.`;
+    else {
+      red.append(`You ticked ${signed.size} of ${critical.length} red passages. `);
+      const go = el("a", "", "Go to the next one");
+      go.addEventListener("click", () => {
+        sheet.close();
+        const next = ticks.find((t) => !signed.has(t.i));
+        flash(marks.get(next.i));
+      });
+      red.append(go);
     }
+    $("confirm").disabled = answered.size < questions.length;
+    $("confirm").textContent = answered.size < questions.length
+      ? `Answer the questions to sign off (${answered.size}/${questions.length})`
+      : "Sign off";
+    const badge = $("signoff").querySelector("span");
+    badge.textContent = signedOff ? "Signed" : "Sign off";
+    $("signoff").classList.toggle("is-done", signedOff);
   };
-  signer.oninput = update;
-
-  // Signing a red passage: from its tick on the page, or from the panel.
-  const panelRows = new Map();
-  const signPassage = (i) => {
-    if (signed.has(i)) return;
-    signed.add(i);
-    const time = new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
-    const who = signer.value.trim();
-    const row = panelRows.get(i);
-    if (row) {
-      row.sign.replaceWith(el("span", "signed", `✓ Signed${who ? ` by ${who}` : ""} at ${time}`));
-      row.li.classList.add("is-signed");
-    }
-    const tick = ticks.find((t) => t.i === i);
-    if (tick) {
-      tick.btn.classList.add("ripe", "done");
-      tick.btn.title = `Signed at ${time}`;
-    }
-    for (const m of marks.get(i) || []) {
-      m.classList.add("signed");
-      const p = m.parentElement;
-      const all = !p.querySelector(".w.critical:not(.signed)");
-      p.classList.toggle("all-signed", all);
-      for (const t of p.towers) t.classList.toggle("signed", all);
-    }
-    update();
-  };
-
-  // Each red passage carries a porcelain tick that only appears once the
-  // passage has been in front of the reader long enough to have been read.
-  ticks = [];
-  if (bulletproof) {
-    for (const [, i] of critical) {
-      const blocks = marks.get(i) || [];
-      if (!blocks.length) continue;
-      const btn = el("button", "tick");
-      btn.type = "button";
-      btn.title = "I have read this: sign it";
-      btn.setAttribute("aria-label", "Sign this passage as read");
-      btn.addEventListener("click", () => signPassage(i));
-      blocks.at(-1).after(btn);
-      // About a quarter of a second per word, between 2.5 and 8 seconds.
-      ticks.push({ i, btn, first: blocks[0], need: Math.max(2.5, Math.min(8, blocks.length * 0.28)), seen: 0 });
-    }
-  }
-
-  const text = new Map(paragraphs.flatMap((p) => p.sentences.map((s) => [s.id, s.text])));
-  for (const level of ["critical", "main", "background"]) {
-    const items = highlights.map((h, i) => [h, i]).filter(([h]) => h.level === level);
-    $(`n-${level}`).textContent = items.length;
-    const list = $(`${level}-list`);
-    if (!list) continue;
-    list.replaceChildren();
-    if (!items.length) {
-      list.append(el("li", "none", level === "critical" ? "Nothing flagged." : "None."));
-    }
-    for (const [h, i] of items) {
-      const li = el("li");
-      li.append(el("span", "note", h.note || "(no note)"), el("span", "quote", text.get(h.from)));
-      li.addEventListener("click", () => goTo(marks.get(i) || []));
-      if (bulletproof && level === "critical") {
-        const sign = el("button", "sign", "Sign");
-        sign.type = "button";
-        sign.addEventListener("click", (e) => { e.stopPropagation(); signPassage(i); });
-        li.append(sign);
-        panelRows.set(i, { li, sign });
-      }
-      list.append(li);
-    }
-  }
 
   // Questions: a wrong answer can be retried; a right one shows the explanation.
   const box = $("questions");
@@ -536,7 +410,7 @@ function render({ title, summary, paragraphs, sections, highlights, questions = 
     div.append(el("h3", "", `${n + 1}. ${q.question}`));
     const feedback = el("p", "feedback");
     const where = el("a", "", "Show me in the text");
-    where.addEventListener("click", () => goTo(sentenceEls.get(q.sentence) || []));
+    where.addEventListener("click", () => { sheet.close(); flash(sentenceEls.get(q.sentence) || []); });
     const buttons = q.options.map((opt, k) => {
       const b = el("button", "opt", opt);
       b.type = "button";
@@ -550,7 +424,7 @@ function render({ title, summary, paragraphs, sections, highlights, questions = 
         } else {
           b.classList.add("wrong");
           b.disabled = true;
-          feedback.replaceChildren("Not quite. Read the passage again and try another answer. ", where);
+          feedback.replaceChildren("Not quite. Read it again and have another go. ", where);
         }
       });
       return b;
@@ -559,5 +433,20 @@ function render({ title, summary, paragraphs, sections, highlights, questions = 
     box.append(div);
   });
 
+  $("signer").value = "";
+  $("sheet-end").hidden = false;
+  $("done").hidden = true;
+  $("confirm").onclick = () => {
+    signedOff = true;
+    const who = $("signer").value.trim() || "You";
+    $("done").textContent =
+      `Signed off ✓  ${who} read "${title}", ticked ${signed.size} of ${critical.length} red ` +
+      `passage${critical.length === 1 ? "" : "s"} and answered ${questions.length} ` +
+      `question${questions.length === 1 ? "" : "s"} correctly on ${new Date().toLocaleString()}.`;
+    $("done").hidden = false;
+    $("sheet-end").hidden = true;
+    update();
+  };
   update();
+  placeCamera();
 }
