@@ -8,6 +8,12 @@ text, and the app colours the parts that deserve attention:
 - **Blue**: background you can skim
 - No colour: ordinary text
 
+The reading view is a dark 3D stage, not a page, and depth is used to make
+reading easier. Red paragraphs sit nearest to you, yellow ones a little
+nearer than plain text, and blue ones sink into the distance. The paragraph at
+the middle of the screen is in focus: it comes forward to full clarity while
+the rest stays dimmer, so your eye always knows where it is. A 3D map at the top shows every paragraph as a block
+whose height is its importance: drag to turn it, click a block to jump there.
 A side panel lists the red and yellow passages so you can jump to them.
 
 ## Bulletproof mode

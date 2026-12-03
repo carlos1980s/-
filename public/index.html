@@ -78,9 +78,17 @@
   </div>
 
   <div id="reader" class="reader" hidden>
+    <header class="intro">
+      <div>
+        <h1 id="title"></h1>
+        <p id="summary" class="summary"></p>
+      </div>
+      <div class="map-wrap">
+        <div id="map" class="map" aria-label="3D map of the document"></div>
+        <p class="map-hint">Document map · each block is a paragraph, taller means more important · drag to turn · click to jump</p>
+      </div>
+    </header>
     <article>
-      <h1 id="title"></h1>
-      <p id="summary" class="summary"></p>
       <div id="doc"></div>
       <section id="quiz" class="quiz" hidden>
         <h2>Check your understanding</h2>

@@ -57,8 +57,8 @@ $("form").addEventListener("submit", async (e) => {
     const res = await fetch("/api/preread", { method: "POST", body: data });
     const body = await res.json().catch(() => ({ error: "The server gave an unreadable answer." }));
     if (!res.ok) throw new Error(body.error);
-    render(body, bulletproof);
     show("reader");
+    render(body, bulletproof);
     window.scrollTo(0, 0);
   } catch (err) {
     $("error").textContent = err.message || "Something went wrong.";
@@ -77,6 +77,85 @@ for (const box of document.querySelectorAll(".legend input")) {
   box.addEventListener("change", () => {
     document.body.classList.toggle(`hide-${box.dataset.level}`, !box.checked);
   });
+}
+
+// ---- 3D ----------------------------------------------------------------
+// Depth is used to make the document easier to read, not to decorate it.
+// Important paragraphs sit nearer the reader (larger, brighter) and background
+// ones sit further away (smaller, dimmer). The paragraph at the middle of the
+// screen is "in focus": it comes forward to full clarity whatever its level.
+const stage = $("doc");
+
+function placeCamera() {
+  if ($("reader").hidden) return;
+  // Keep the vanishing point at the middle of the screen while scrolling.
+  const y = innerHeight / 2 - stage.getBoundingClientRect().top;
+  stage.parentElement.style.perspectiveOrigin = `50% ${y}px`;
+  stage.style.transformOrigin = `50% ${y}px`;
+  // Find the paragraph being read: bring it into focus and light up its block on the map.
+  const mid = innerHeight / 2;
+  let at = null, best = Infinity;
+  for (const p of stage.children) {
+    const r = p.getBoundingClientRect();
+    if (r.bottom < 0) continue;
+    if (r.top > innerHeight) break;
+    const d = r.top > mid ? r.top - mid : r.bottom < mid ? mid - r.bottom : 0;
+    if (d < best) { best = d; at = p; }
+  }
+  if (at && !at.classList.contains("focus")) {
+    stage.querySelector("p.focus")?.classList.remove("focus");
+    document.querySelector(".tower.here")?.classList.remove("here");
+    at.classList.add("focus");
+    at.tower?.classList.add("here");
+  }
+}
+addEventListener("scroll", placeCamera, { passive: true });
+addEventListener("resize", placeCamera);
+// The map: a small city where each paragraph is a block and its height is its importance.
+let turn = 35;
+function buildMap(paraEls, zones) {
+  const map = $("map");
+  const rank = { none: 0, background: 1, main: 2, critical: 3 };
+  const group = Math.ceil(paraEls.length / 260); // very long documents: several paragraphs per block
+  const blocks = [];
+  for (let i = 0; i < paraEls.length; i += group) {
+    const zone = zones.slice(i, i + group).sort((a, b) => rank[b] - rank[a])[0];
+    blocks.push({ zone, first: paraEls[i], all: paraEls.slice(i, i + group) });
+  }
+  const cols = Math.max(3, Math.ceil(Math.sqrt(blocks.length * 1.8)));
+  const city = el("div", "city");
+  city.style.setProperty("--cols", cols);
+  city.style.setProperty("--s", Math.max(0.55, Math.min(2.4, 300 / (cols * 22))));
+  city.style.setProperty("--rz", `${turn}deg`);
+  blocks.forEach((b, n) => {
+    const tower = el("div", `tower ${b.zone}`);
+    tower.style.transitionDelay = `${Math.min(n * 12, 900)}ms`;
+    tower.title = b.first.textContent.trim().slice(0, 90);
+    tower.append(el("i", "roof"), el("i", "front"), el("i", "side"));
+    for (const p of b.all) p.tower = tower;
+    tower.addEventListener("click", () => {
+      if (map.dragged) return;
+      b.first.scrollIntoView({ behavior: "smooth", block: "center" });
+      b.first.classList.add("pulse");
+      setTimeout(() => b.first.classList.remove("pulse"), 1800);
+    });
+    city.append(tower);
+  });
+  map.replaceChildren(city);
+  requestAnimationFrame(() => requestAnimationFrame(() => city.classList.add("up")));
+
+  map.onpointerdown = (e) => {
+    const x0 = e.clientX, t0 = turn;
+    map.dragged = false;
+    const move = (m) => {
+      if (Math.abs(m.clientX - x0) > 4) map.dragged = true;
+      turn = Math.max(8, Math.min(80, t0 + (m.clientX - x0) * 0.4));
+      city.style.setProperty("--rz", `${turn}deg`);
+    };
+    const stop = () => { removeEventListener("pointermove", move); removeEventListener("pointerup", stop); };
+    addEventListener("pointermove", move);
+    addEventListener("pointerup", stop);
+  };
 }
 
 function flash(els) {
@@ -101,6 +180,8 @@ function render({ title, summary, paragraphs, highlights, questions = [] }, bull
   const marks = new Map(); // highlight index -> its <mark> elements
   const sentenceEls = new Map(); // sentence id -> element, for "show me in the text"
   const rank = { background: 1, main: 2, critical: 3 };
+  const paraEls = [];
+  const zones = [];
   for (const para of paragraphs) {
     const p = el("p");
     // The paragraph becomes a zone in the colour of its most important highlight.
@@ -109,6 +190,8 @@ function render({ title, summary, paragraphs, highlights, questions = [] }, bull
       .filter(Boolean)
       .sort((a, b) => rank[b] - rank[a])[0];
     if (zone) p.className = `zone zone-${zone}`;
+    paraEls.push(p);
+    zones.push(zone || "none");
     for (const s of para.sentences) {
       const i = bySentence.get(s.id);
       const node = el(i === undefined ? "span" : "mark", highlights[i]?.level, s.text);
@@ -122,6 +205,9 @@ function render({ title, summary, paragraphs, highlights, questions = [] }, bull
     }
     doc.append(p);
   }
+
+  buildMap(paraEls, zones);
+  placeCamera();
 
   // Bulletproof state: which red passages are signed, which questions are answered.
   const critical = highlights.map((h, i) => [h, i]).filter(([h]) => h.level === "critical");
@@ -181,6 +267,7 @@ function render({ title, summary, paragraphs, highlights, questions = [] }, bull
             m.classList.add("signed");
             const p = m.parentElement;
             p.classList.toggle("all-signed", !p.querySelector("mark.critical:not(.signed)"));
+            if (p.tower) p.tower.classList.toggle("signed", p.classList.contains("all-signed"));
           }
           update();
         });
