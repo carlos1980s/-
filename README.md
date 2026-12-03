@@ -86,13 +86,14 @@ Checks how well a cheaper model does the pre-read, with a stronger model as judg
 
 ```bash
 node eval/gen.mjs --n 300                       # Opus writes 300 varied documents with hidden answers
-node eval/run.mjs --prompt v0 --split train     # Haiku pre-reads them with the current prompt
+node eval/run.mjs --prompt v0 --split train     # Haiku pre-reads them with the first prompt (eval/prompts/v0.txt)
 node eval/judge.mjs --prompt v0 --split train   # hidden-answer scores + Opus grades each pre-read
 ```
 
 Every fifth document is held out (`--split test`) so a prompt tuned on the rest
 can be checked on documents it was not tuned on. A new prompt goes in
-`eval/prompts/v1.txt` and is run with `--prompt v1`. Results land in
+`eval/prompts/v1.txt` and is run with `--prompt v1`; `--prompt live` uses the
+prompt now in `lib/analyze.js`. Results land in
 `eval/data/` (not committed). The scripts need `ANTHROPIC_API_KEY`.
 Another model is run with `--model claude-opus-5-5 --name opus-v0` and judged with
 `--name opus-v0`. Results of the first test are in `eval/RESULTS.md`.

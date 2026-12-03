@@ -2,6 +2,8 @@
 
 Tested on 3 December 2026.
 
+> Update, same day: after reading these results the owner chose to switch the live site to Haiku with the new prompt (`v2`). The first live prompt is kept as `eval/prompts/v0.txt`. "Live prompt" below means that first prompt.
+
 ## The answer
 
 **Not yet. Keep Opus on the live site.**
