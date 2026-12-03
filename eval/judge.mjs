@@ -45,7 +45,8 @@ function locate(sentences, quote) {
 
 const out = (d) => path.join(dataDir, "scores", name, `${d.id}.json`);
 const docs = documents(opt.split).filter((d) => exists(path.join(dataDir, "runs", name, `${d.id}.json`)));
-const todo = docs.filter((d) => !exists(out(d)));
+// A document scored earlier with --no-judge still needs its grade.
+const todo = docs.filter((d) => !exists(out(d)) || (client && !readJson(out(d)).judge));
 console.log(`Scoring ${todo.length} documents (run ${name}, ${opt.split})…`);
 
 await pool(todo, 6, async (doc) => {
