@@ -33,7 +33,7 @@ body[data-view="reader"] .sky i, body[data-view="start"] .sky i { opacity: 0; }
 /* Far behind the reader: quiet photographs, mostly white. Each section has its own. */
 .scene { position: fixed; inset: 0; z-index: -1; opacity: 0; transition: opacity 1s; pointer-events: none; background: #fff; }
 body[data-view="reader"] .scene, body[data-view="start"] .scene { opacity: 1; }
-.scene img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 100%; opacity: 0; transition: opacity 3s; filter: saturate(1.15); }
+.scene img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 100%; opacity: 0; transition: opacity 3s; }
 .scene img.on { opacity: 1; }
 /* Nothing is laid over the photograph. */
 
