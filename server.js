@@ -26,7 +26,10 @@ if (PASSWORD) {
   });
 }
 
-app.use(express.static(new URL("./public", import.meta.url).pathname));
+const dir = (p) => new URL(p, import.meta.url).pathname;
+app.use("/fonts/inter", express.static(dir("./node_modules/@fontsource-variable/inter"), { maxAge: "30d" }));
+app.use("/fonts/serif", express.static(dir("./node_modules/@fontsource/instrument-serif"), { maxAge: "30d" }));
+app.use(express.static(dir("./public")));
 
 app.get("/api/config", (_req, res) => res.json({ demo: DEMO }));
 

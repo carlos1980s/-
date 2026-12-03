@@ -7,6 +7,7 @@ const el = (tag, className, text) => {
 };
 const show = (which) => {
   for (const id of ["start", "busy", "reader"]) $(id).hidden = id !== which;
+  document.body.dataset.view = which;
   $("new").hidden = which !== "reader";
 };
 
@@ -16,7 +17,8 @@ fetch("/api/config").then((r) => r.json()).then((c) => { $("demo").hidden = !c.d
 const drop = $("drop");
 const setFile = () => {
   const f = $("file").files[0];
-  $("droplabel").textContent = f ? f.name : "Choose a PDF or Word file";
+  $("droplabel").textContent = f ? f.name : "Drop a PDF or Word file";
+  drop.classList.toggle("has", !!f);
 };
 $("file").addEventListener("change", setFile);
 for (const ev of ["dragenter", "dragover"]) {
@@ -29,14 +31,24 @@ drop.addEventListener("drop", (e) => {
   if (e.dataTransfer.files.length) { $("file").files = e.dataTransfer.files; setFile(); }
 });
 
+// File / Link / Text tabs: only the visible one is sent.
+let source = "file";
+for (const tab of document.querySelectorAll(".tab")) {
+  tab.addEventListener("click", () => {
+    source = tab.dataset.tab;
+    for (const t of document.querySelectorAll(".tab")) t.classList.toggle("on", t === tab);
+    for (const p of document.querySelectorAll(".panel")) p.hidden = p.dataset.panel !== source;
+  });
+}
+
 $("form").addEventListener("submit", async (e) => {
   e.preventDefault();
   $("error").hidden = true;
   const bulletproof = $("bulletproof").checked;
   const data = new FormData();
-  if ($("file").files[0]) data.append("file", $("file").files[0]);
-  data.append("url", $("url").value);
-  data.append("text", $("text").value);
+  if (source === "file" && $("file").files[0]) data.append("file", $("file").files[0]);
+  if (source === "link") data.append("url", $("url").value);
+  if (source === "text") data.append("text", $("text").value);
   data.append("purpose", $("purpose").value);
   data.append("bulletproof", bulletproof ? "1" : "0");
 
@@ -153,7 +165,7 @@ function render({ title, summary, paragraphs, highlights, questions = [] }, bull
     }
     for (const [h, i] of items) {
       const li = el("li");
-      li.append(h.note || "(no note)", el("span", "quote", text.get(h.from)));
+      li.append(el("span", "note", h.note || "(no note)"), el("span", "quote", text.get(h.from)));
       li.addEventListener("click", () => flash(marks.get(i) || []));
       if (bulletproof && level === "critical") {
         const sign = el("button", "sign", "Sign");

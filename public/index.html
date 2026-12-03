@@ -4,45 +4,77 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>PreRead</title>
+  <link rel="stylesheet" href="/fonts/inter/index.css">
+  <link rel="stylesheet" href="/fonts/serif/400.css">
+  <link rel="stylesheet" href="/fonts/serif/400-italic.css">
   <link rel="stylesheet" href="style.css">
 </head>
-<body>
+<body data-view="start">
+  <div class="sky" aria-hidden="true"><i></i><i></i><i></i></div>
+
   <header class="top">
-    <a class="brand" href="/">PreRead</a>
-    <span class="tagline">Know where to slow down before you start reading.</span>
+    <a class="brand" href="/"><span class="logo"><i></i><i></i><i></i></span>PreRead</a>
     <button id="new" class="ghost" hidden>New document</button>
   </header>
 
   <main id="start" class="start">
-    <h1>What do you want to read?</h1>
+    <p class="eyebrow">AI pre-read</p>
+    <h1>Know where to slow down <em>before</em> you start reading.</h1>
+    <p class="lede">Open a long document and the AI colours what matters, so your attention goes where it is needed.</p>
     <p id="demo" class="demo" hidden>Demo mode: highlights come from keyword rules, not from the AI.</p>
-    <form id="form">
-      <label id="drop" class="drop">
-        <input id="file" type="file" accept=".pdf,.docx,.txt,.md" hidden>
-        <strong id="droplabel">Choose a PDF or Word file</strong>
-        <span>or drop it here</span>
+
+    <form id="form" class="card">
+      <div class="tabs" role="tablist">
+        <button type="button" class="tab on" data-tab="file">File</button>
+        <button type="button" class="tab" data-tab="link">Link</button>
+        <button type="button" class="tab" data-tab="text">Text</button>
+      </div>
+
+      <div class="panel" data-panel="file">
+        <label id="drop" class="drop">
+          <input id="file" type="file" accept=".pdf,.docx,.txt,.md" hidden>
+          <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 16V4m0 0l-4 4m4-4l4 4"/><path d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2"/></svg>
+          <strong id="droplabel">Drop a PDF or Word file</strong>
+          <span>or click to choose one</span>
+        </label>
+      </div>
+      <div class="panel" data-panel="link" hidden>
+        <input id="url" class="input" type="url" placeholder="https://…" aria-label="Web address">
+      </div>
+      <div class="panel" data-panel="text" hidden>
+        <textarea id="text" class="input" rows="6" placeholder="Paste the text here" aria-label="Text"></textarea>
+      </div>
+
+      <label class="field">Why are you reading it? <em>optional</em>
+        <input id="purpose" class="input" type="text" placeholder="e.g. I'm the tenant and I'm about to sign this">
       </label>
-      <label class="field">Or a web address
-        <input id="url" type="url" placeholder="https://…">
-      </label>
-      <label class="field">Or paste the text
-        <textarea id="text" rows="5"></textarea>
-      </label>
-      <label class="field">Why are you reading it? <em>(optional)</em>
-        <input id="purpose" type="text" placeholder="e.g. I'm the tenant and I'm about to sign this">
-      </label>
-      <label class="check">
+
+      <label class="switch">
         <input id="bulletproof" type="checkbox">
-        <span><strong>Bulletproof mode</strong><br>Sign every red passage and answer a few questions to confirm you understood the document.</span>
+        <span class="track"></span>
+        <span class="switch-text"><strong>Bulletproof mode</strong>Sign every red passage and answer a few questions to confirm you understood.</span>
       </label>
-      <button id="go" type="submit">Pre-read</button>
+
+      <button id="go" class="primary" type="submit">Pre-read the document</button>
       <p id="error" class="error" role="alert" hidden></p>
     </form>
+
+    <ul class="key">
+      <li><span class="dot critical"></span><b>Red</b> check carefully</li>
+      <li><span class="dot main"></span><b>Yellow</b> main points</li>
+      <li><span class="dot background"></span><b>Blue</b> background</li>
+    </ul>
   </main>
 
   <div id="busy" class="busy" hidden>
-    <div class="spinner"></div>
-    <p>The AI is reading the document…<br><small>Long documents can take a minute or two.</small></p>
+    <div class="skeleton">
+      <span style="width:42%" class="t"></span>
+      <span style="width:96%"></span><span style="width:88%" class="y"></span><span style="width:93%"></span>
+      <span style="width:60%"></span>
+      <span style="width:94%" class="r"></span><span style="width:90%"></span><span style="width:97%" class="b"></span>
+      <span style="width:48%" class="b"></span>
+    </div>
+    <p>The AI is reading the document…<small>Long documents can take a minute or two.</small></p>
   </div>
 
   <div id="reader" class="reader" hidden>
@@ -60,13 +92,13 @@
     <aside>
       <div id="bp" class="bp" hidden>
         <h2>Bulletproof mode</h2>
-        <input id="signer" type="text" placeholder="Your name or initials" autocomplete="name">
+        <input id="signer" class="input" type="text" placeholder="Your name or initials" autocomplete="name">
         <p id="bp-progress"></p>
       </div>
       <div class="legend">
-        <label><input type="checkbox" data-level="critical" checked><span class="chip critical"></span>Check carefully <b id="n-critical"></b></label>
-        <label><input type="checkbox" data-level="main" checked><span class="chip main"></span>Main points <b id="n-main"></b></label>
-        <label><input type="checkbox" data-level="background" checked><span class="chip background"></span>Background <b id="n-background"></b></label>
+        <label><input type="checkbox" data-level="critical" checked><span class="dot critical"></span>Check <b id="n-critical"></b></label>
+        <label><input type="checkbox" data-level="main" checked><span class="dot main"></span>Main <b id="n-main"></b></label>
+        <label><input type="checkbox" data-level="background" checked><span class="dot background"></span>Background <b id="n-background"></b></label>
       </div>
       <h2>Check carefully</h2>
       <ol id="critical-list" class="jump"></ol>
