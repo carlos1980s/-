@@ -299,7 +299,8 @@ function render({ title, summary, paragraphs, sections, highlights, questions = 
       const words = s.text.split(" ");
       const blocks = words.map((w, k) => {
         const b = el("b", `w ${h.level}`, w + " ");
-        b.style.setProperty("--f", Math.min(1, (k + 1) / 2, (words.length - k) / 2));
+        if (k === 0) b.classList.add("first");
+        if (k === words.length - 1) b.classList.add("last");
         if (h.note) b.title = h.note;
         return b;
       });
