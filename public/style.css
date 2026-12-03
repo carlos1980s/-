@@ -549,3 +549,56 @@ body:not(.hide-background) .w.background { font-weight: 450; }
   article { font-size: 17.5px; line-height: 2.3; }
   .sheet h2 { font-size: 36px; }
 }
+
+/* ==========================================================================
+   Everything is glass, coloured glass or porcelain.
+   Clear glass: the card and the capsules on it. Coloured glass: the three
+   colours and the main button, lit from above and glowing at the bottom the
+   way thick tinted glass does. Porcelain: the small round things you press.
+   ========================================================================== */
+:root {
+  --glass-rim: inset 0 2px 0 rgba(255, 255, 255, .98), inset 0 0 0 1.5px rgba(255, 255, 255, .62), inset 0 -2px 3px rgba(255, 255, 255, .5);
+}
+/* The card: clearer than before, with a bright rim, a streak of light across the top corner and a pool of colour at the bottom. */
+.start-side {
+  background:
+    linear-gradient(128deg, rgba(255, 255, 255, .62) 0%, rgba(255, 255, 255, .12) 26%, rgba(255, 255, 255, 0) 44%),
+    radial-gradient(130% 55% at 50% 108%, rgba(120, 190, 255, .38), rgba(120, 190, 255, 0) 62%),
+    linear-gradient(170deg, rgba(255, 255, 255, .36), rgba(255, 255, 255, .16));
+  backdrop-filter: blur(30px) saturate(1.25) brightness(1.05); -webkit-backdrop-filter: blur(30px) saturate(1.25) brightness(1.05);
+  box-shadow: var(--glass-rim), 0 2px 2px rgba(30, 60, 120, .06), 0 44px 70px -36px rgba(20, 60, 130, .55);
+}
+/* The claim is cut from dark blue glass. */
+.start-side h1 { background: linear-gradient(175deg, #10132a 28%, #27357a 78%, #4a66c4); -webkit-background-clip: text; background-clip: text; color: transparent; -webkit-text-fill-color: transparent; padding-bottom: .08em; margin-bottom: 12px; }
+
+/* The three colours as three pieces of coloured glass. */
+.start-side .key li { --g: 255, 255, 255; padding: 8px 15px; color: rgba(21, 23, 43, .78);
+  background: linear-gradient(rgba(255, 255, 255, .7), rgba(255, 255, 255, .08) 46%, rgba(var(--g), .16)), rgba(var(--g), .42);
+  box-shadow: inset 0 1.5px 0 rgba(255, 255, 255, .95), inset 0 0 0 1px rgba(var(--g), .55), inset 0 -6px 9px rgba(var(--g), .45), 0 10px 16px -9px rgba(var(--g), .9), 0 1px 1px rgba(30, 40, 80, .12); }
+.start-side .key li:nth-child(1) { --g: var(--critical); }
+.start-side .key li:nth-child(2) { --g: var(--main); }
+.start-side .key li:nth-child(3) { --g: var(--background); }
+.start-side .key li .dot { display: none; }
+.start-side .key b { color: #15172b; }
+
+/* The main button: thick cobalt glass. Light catches the top edge and collects along the bottom. */
+.primary {
+  position: relative; overflow: hidden; color: #fff; text-shadow: 0 1px 2px rgba(10, 16, 60, .5);
+  background:
+    linear-gradient(rgba(255, 255, 255, .34), rgba(255, 255, 255, .04) 44%, rgba(255, 255, 255, 0) 55%),
+    radial-gradient(90% 90% at 50% 118%, rgba(130, 180, 255, .75), rgba(130, 180, 255, 0) 62%),
+    linear-gradient(rgba(44, 62, 170, .9), rgba(22, 28, 92, .94));
+  backdrop-filter: blur(12px) saturate(1.6); -webkit-backdrop-filter: blur(12px) saturate(1.6);
+  box-shadow: inset 0 1.5px 0 rgba(255, 255, 255, .7), inset 0 0 0 1px rgba(160, 190, 255, .45), inset 0 -3px 6px rgba(160, 200, 255, .45), 0 18px 30px -14px rgba(24, 40, 140, .85), 0 2px 3px rgba(20, 30, 90, .3);
+}
+.primary:hover { box-shadow: inset 0 1.5px 0 rgba(255, 255, 255, .8), inset 0 0 0 1px rgba(170, 200, 255, .55), inset 0 -3px 6px rgba(170, 210, 255, .55), 0 22px 34px -14px rgba(24, 40, 140, .9), 0 2px 3px rgba(20, 30, 90, .3); }
+#confirm:disabled { box-shadow: inset 0 1.5px 0 rgba(255, 255, 255, .5), inset 0 0 0 1px rgba(160, 190, 255, .3); }
+
+/* Clear glass capsules */
+body[data-view="start"] .bp-row { background: linear-gradient(rgba(255, 255, 255, .5), rgba(255, 255, 255, .14)); box-shadow: var(--glass-rim), 0 10px 18px -12px rgba(20, 60, 130, .45); }
+.brand, body[data-view="start"] .eyebrow, .eyebrow, .counts span {
+  background: linear-gradient(128deg, rgba(255, 255, 255, .66), rgba(255, 255, 255, .2) 60%), rgba(255, 255, 255, .2);
+  box-shadow: var(--glass-rim), 0 12px 22px -14px rgba(20, 60, 130, .5);
+}
+/* Porcelain: the round "i" */
+.info { width: 34px; height: 34px; background: radial-gradient(circle at 34% 24%, #fff 0 22%, #f6f7fc 50%, #e2e6f2 100%); box-shadow: inset 0 2px 1px #fff, inset 0 -5px 7px rgba(120, 135, 180, .3), 0 2px 0 rgba(150, 160, 195, .5), 0 10px 14px -6px rgba(40, 50, 100, .45); }
