@@ -23,7 +23,7 @@ scrolls for you at a speed that follows the relief: quick over ordinary text,
 slow on main points, slowest on red, and in bulletproof mode it stops at each
 unsigned red passage. Space starts and pauses it. Far behind the reader are quiet, mostly white
 photographs (misty mountains, trees in fog, a still lake; AI-generated, in
-`public/img`), one per section; the page
+`public/img`) that change with each section and once a minute; the page
 is a slab of clear glass, and the right-hand panel (filters, lists, signing) can
 be hidden or shown with the button in the top bar.
 A side panel lists the red and yellow passages so you can jump to them.
@@ -31,7 +31,9 @@ A side panel lists the red and yellow passages so you can jump to them.
 ## Bulletproof mode
 
 Tick **Bulletproof mode** before the pre-read when you must be sure you have
-understood a document. You enter your name, sign each red passage one by one,
+understood a document. Once a red passage has been in front of you long enough
+to read, a porcelain tick appears beside it; tap it to sign (your name is
+optional). You sign each red passage one by one,
 and then answer a few multiple-choice questions the AI writes about the
 document. A wrong answer can be retried after rereading the passage. The page
 confirms when everything is signed and answered. Nothing is saved: the record

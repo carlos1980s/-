@@ -32,7 +32,7 @@ body[data-view="reader"] .sky i { opacity: 0; }
 /* Far behind the reader: quiet photographs, mostly white. Each section has its own. */
 .scene { position: fixed; inset: 0; z-index: -1; opacity: 0; transition: opacity 1s; pointer-events: none; background: #fff; }
 body[data-view="reader"] .scene { opacity: 1; }
-.scene img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 100%; opacity: 0; transition: opacity 1.6s; filter: saturate(2) contrast(1.1); }
+.scene img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 100%; opacity: 0; transition: opacity 3s; filter: saturate(2.4) contrast(1.12) brightness(1.03); }
 .scene img.on { opacity: 1; }
 /* Keep the top of the screen white so headings stay clean. */
 .scene::after { content: ""; position: absolute; inset: 0; background: linear-gradient(#fff 6%, rgba(255, 255, 255, .4) 32%, rgba(255, 255, 255, 0) 60%); }
@@ -240,6 +240,25 @@ body:not(.hide-background) .w.background { --H: -10px; background: rgba(var(--ba
 body:not(.hide-background) .w.background::after, body:not(.hide-background) .w.background::before { display: none; }
 .w:not(.critical, .main, .background)::after, .w:not(.critical, .main, .background)::before { display: none; }
 body .w.critical.signed { --k: var(--ok); --H: 8px; background: linear-gradient(rgba(var(--k), .34), rgba(var(--k), .6)); box-shadow: inset 0 1.5px 0 rgba(255, 255, 255, .85), inset 0 -1px 0 rgba(255, 255, 255, .35); color: #05301f; }
+/* The validation tick: a small disc of glazed porcelain that rises beside a red passage once it has been read. */
+.tick {
+  display: inline-block; vertical-align: middle; position: relative; width: 34px; height: 34px; margin: -8px 4px -8px 8px; padding: 0; border-radius: 50%;
+  background: radial-gradient(circle at 32% 24%, #fff 0 18%, #f6f7fb 42%, #e3e7f0 78%, #d3d9e6);
+  box-shadow: inset 0 2px 1px #fff, inset 0 -5px 8px rgba(120, 135, 175, .35), inset 0 0 0 1px rgba(255, 255, 255, .9),
+    0 1px 0 rgba(120, 130, 160, .5), 0 10px 16px -6px rgba(40, 50, 100, .45);
+  transform: translateZ(40px) scale(0); opacity: 0; pointer-events: none;
+  transition: transform .7s cubic-bezier(.2, 1.5, .4, 1), opacity .4s, background .5s;
+}
+.tick.ripe { transform: translateZ(40px) scale(1); opacity: 1; pointer-events: auto; animation: tick-call 2.4s ease-in-out 1s infinite; }
+.tick:hover { transform: translateZ(46px) scale(1.1); }
+/* the check mark, in cobalt glaze */
+.tick::before { content: ""; position: absolute; left: 12px; top: 7px; width: 8px; height: 15px; border: solid #3b5bbd; border-width: 0 3px 3px 0; border-radius: 1px; transform: rotate(42deg); opacity: .8; }
+/* the glint on the glaze */
+.tick::after { content: ""; position: absolute; left: 6px; top: 4px; width: 13px; height: 7px; border-radius: 50%; background: linear-gradient(rgba(255, 255, 255, .95), rgba(255, 255, 255, 0)); transform: rotate(-24deg); }
+.tick.done { animation: none; pointer-events: none; background: radial-gradient(circle at 32% 24%, #fff 0 14%, #c9f2df 40%, #5fcc9c 80%, #3fb383); }
+.tick.done::before { border-color: #0d5c3c; opacity: 1; }
+@keyframes tick-call { 50% { box-shadow: inset 0 2px 1px #fff, inset 0 -5px 8px rgba(120, 135, 175, .35), inset 0 0 0 1px rgba(255, 255, 255, .9), 0 0 0 7px rgba(59, 91, 189, .16), 0 10px 16px -6px rgba(40, 50, 100, .45); } }
+@media (prefers-reduced-motion: reduce) { .tick.ripe { animation: none; } }
 .flash { background: rgba(21, 23, 43, .12); border-radius: 6px; }
 .w.flash { box-shadow: 0 0 0 3px var(--ink); }
 

@@ -253,11 +253,30 @@ for (const type of ["pointerup", "pointercancel"]) addEventListener(type, (e) =>
 });
 stage.addEventListener("dblclick", () => setTurn(0));
 
+// Reading time for the ticks: a passage counts as "in front of the reader"
+// while it sits in the middle band of the screen in an open section.
+let ticks = [];
+setInterval(() => {
+  if (document.hidden || reader.hidden || reader.dataset.mode !== "read") return;
+  for (const t of ticks) {
+    if (t.btn.classList.contains("ripe") || !t.first.offsetParent) continue;
+    const r = t.first.getBoundingClientRect();
+    const y = (r.top + r.bottom) / 2;
+    if (y < innerHeight * 0.15 || y > innerHeight * 0.8) continue;
+    t.seen += 0.25;
+    if (t.seen >= t.need) t.btn.classList.add("ripe");
+  }
+}, 250);
+
 // Each section gets its own photograph far behind the page.
 const scenes = [...document.querySelectorAll(".scene img")];
+let scene = 0;
 function setScene(n) {
-  scenes.forEach((img, i) => img.classList.toggle("on", i === ((n % scenes.length) + scenes.length) % scenes.length));
+  scene = ((n % scenes.length) + scenes.length) % scenes.length;
+  scenes.forEach((img, i) => img.classList.toggle("on", i === scene));
 }
+// The photograph also changes by itself once a minute, with a slow cross-fade.
+setInterval(() => { if (!document.hidden && !reader.hidden) setScene(scene + 1); }, 60000);
 
 function placeCamera() {
   if (reader.hidden || current < 0) return;
@@ -416,7 +435,7 @@ function render({ title, summary, paragraphs, sections, highlights, questions = 
   const signer = $("signer");
   signer.value = "";
   $("bp").hidden = !bulletproof;
-  setSide(bulletproof); // signing happens in the panel, so bulletproof mode starts with it open
+  setSide(false); // signing happens on the page; the panel is there if wanted
   $("quiz").hidden = !bulletproof || !questions.length;
   $("done").hidden = true;
 
@@ -428,17 +447,61 @@ function render({ title, summary, paragraphs, sections, highlights, questions = 
       (questions.length ? ` · ${answered.size} of ${questions.length} questions answered` : "");
     $("quiz-locked").hidden = allSigned;
     $("questions").hidden = !allSigned;
-    for (const b of document.querySelectorAll(".sign")) b.disabled = !signer.value.trim();
     const done = allSigned && answered.size === questions.length;
     $("done").hidden = !done;
     if (done) {
       $("done").textContent =
-        `Bulletproof ✓  ${signer.value.trim()} signed ${critical.length} red ` +
+        `Bulletproof ✓  ${signer.value.trim() || "You"} signed ${critical.length} red ` +
         `passage${critical.length === 1 ? "" : "s"} and answered ${questions.length} ` +
         `question${questions.length === 1 ? "" : "s"} correctly on ${new Date().toLocaleString()}.`;
     }
   };
   signer.oninput = update;
+
+  // Signing a red passage: from its tick on the page, or from the panel.
+  const panelRows = new Map();
+  const signPassage = (i) => {
+    if (signed.has(i)) return;
+    signed.add(i);
+    const time = new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+    const who = signer.value.trim();
+    const row = panelRows.get(i);
+    if (row) {
+      row.sign.replaceWith(el("span", "signed", `✓ Signed${who ? ` by ${who}` : ""} at ${time}`));
+      row.li.classList.add("is-signed");
+    }
+    const tick = ticks.find((t) => t.i === i);
+    if (tick) {
+      tick.btn.classList.add("ripe", "done");
+      tick.btn.title = `Signed at ${time}`;
+    }
+    for (const m of marks.get(i) || []) {
+      m.classList.add("signed");
+      const p = m.parentElement;
+      const all = !p.querySelector(".w.critical:not(.signed)");
+      p.classList.toggle("all-signed", all);
+      for (const t of p.towers) t.classList.toggle("signed", all);
+    }
+    update();
+  };
+
+  // Each red passage carries a porcelain tick that only appears once the
+  // passage has been in front of the reader long enough to have been read.
+  ticks = [];
+  if (bulletproof) {
+    for (const [, i] of critical) {
+      const blocks = marks.get(i) || [];
+      if (!blocks.length) continue;
+      const btn = el("button", "tick");
+      btn.type = "button";
+      btn.title = "I have read this: sign it";
+      btn.setAttribute("aria-label", "Sign this passage as read");
+      btn.addEventListener("click", () => signPassage(i));
+      blocks.at(-1).after(btn);
+      // About a quarter of a second per word, between 2.5 and 8 seconds.
+      ticks.push({ i, btn, first: blocks[0], need: Math.max(2.5, Math.min(8, blocks.length * 0.28)), seen: 0 });
+    }
+  }
 
   const text = new Map(paragraphs.flatMap((p) => p.sentences.map((s) => [s.id, s.text])));
   for (const level of ["critical", "main", "background"]) {
@@ -457,23 +520,9 @@ function render({ title, summary, paragraphs, sections, highlights, questions = 
       if (bulletproof && level === "critical") {
         const sign = el("button", "sign", "Sign");
         sign.type = "button";
-        sign.title = "Enter your name above first";
-        sign.addEventListener("click", (e) => {
-          e.stopPropagation();
-          signed.add(i);
-          const time = new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
-          sign.replaceWith(el("span", "signed", `✓ Signed by ${signer.value.trim()} at ${time}`));
-          li.classList.add("is-signed");
-          for (const m of marks.get(i) || []) {
-            m.classList.add("signed");
-            const p = m.parentElement;
-            const all = !p.querySelector(".w.critical:not(.signed)");
-            p.classList.toggle("all-signed", all);
-            for (const t of p.towers) t.classList.toggle("signed", all);
-          }
-          update();
-        });
+        sign.addEventListener("click", (e) => { e.stopPropagation(); signPassage(i); });
         li.append(sign);
+        panelRows.set(i, { li, sign });
       }
       list.append(li);
     }
