@@ -94,6 +94,8 @@ Every fifth document is held out (`--split test`) so a prompt tuned on the rest
 can be checked on documents it was not tuned on. A new prompt goes in
 `eval/prompts/v1.txt` and is run with `--prompt v1`. Results land in
 `eval/data/` (not committed). The scripts need `ANTHROPIC_API_KEY`.
+Another model is run with `--model claude-opus-5-5 --name opus-v0` and judged with
+`--name opus-v0`. Results of the first test are in `eval/RESULTS.md`.
 
 ## Limits
 

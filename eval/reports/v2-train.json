@@ -1,0 +1,21 @@
+{
+  "run": "v2",
+  "split": "train",
+  "documents": 48,
+  "traps_caught": "97.7%",
+  "traps_marked_blue": "1.0%",
+  "red_that_is_a_trap": "40.2%",
+  "points_caught": "77.2%",
+  "red_passages_per_document": "9.6",
+  "share_of_text_marked": "48.1%",
+  "judge": {
+    "overall": "4.00",
+    "red_recall": "4.38",
+    "red_precision": "3.85",
+    "yellow": "3.75",
+    "blue": "4.60",
+    "notes": "4.19",
+    "summary": "4.33"
+  },
+  "judge_overall_below_3": 0
+}

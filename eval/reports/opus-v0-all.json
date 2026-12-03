@@ -1,0 +1,21 @@
+{
+  "run": "opus-v0",
+  "split": "all",
+  "documents": 60,
+  "traps_caught": "92.1%",
+  "traps_marked_blue": "0.0%",
+  "red_that_is_a_trap": "60.9%",
+  "points_caught": "89.4%",
+  "red_passages_per_document": "6.4",
+  "share_of_text_marked": "45.4%",
+  "judge": {
+    "overall": "4.43",
+    "red_recall": "4.48",
+    "red_precision": "4.77",
+    "yellow": "3.90",
+    "blue": "4.33",
+    "notes": "4.80",
+    "summary": "4.83"
+  },
+  "judge_overall_below_3": 0
+}
