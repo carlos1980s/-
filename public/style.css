@@ -150,7 +150,7 @@ button:disabled { opacity: .4; cursor: default; }
 
 /* The relief: the page lies tilted in space and the text that matters rises out of it. */
 article { perspective: 2200px; font-size: 18px; line-height: 2.5; }
-#doc { transform-style: preserve-3d; touch-action: pan-y; cursor: grab; user-select: none; -webkit-user-select: none; transform: rotateX(var(--tilt, 40deg)) rotateZ(var(--turn, 0deg)); transition: transform .6s cubic-bezier(.2, .8, .3, 1); }
+#doc { transform-style: preserve-3d; touch-action: pan-y; cursor: grab; user-select: none; -webkit-user-select: none; transform: rotateX(var(--tilt, 40deg)); transition: transform .6s cubic-bezier(.2, .8, .3, 1); }
 #doc.dragging { transition: none; cursor: grabbing; }
 #doc::before {
   content: ""; position: absolute; inset: 30px 10px -10px; border-radius: 60px; transform: translateZ(-90px);

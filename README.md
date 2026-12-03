@@ -15,9 +15,8 @@ the switch explains bulletproof mode with a short animation.
 The reader is one continuous page, with no sections and no side panel. The page
 is a slab of clear glass lying tilted in space, and the text that matters stands
 up out of it, word by word: red rises highest, yellow less, and blue is pressed
-into the surface. Tap a highlighted sentence to see the AI's note about it. Drag
-the page sideways with a finger or the mouse to turn it (double tap to
-straighten it). Far behind are quiet, AI-generated photographs (`public/img`)
+into the surface. Tap a highlighted sentence to see the AI's note about it. Drag the page to the right with a finger or the mouse to make it steeper, to
+the left to lay it flatter (double tap to put it back). Far behind are quiet, AI-generated photographs (`public/img`)
 that change once a minute.
 
 There are three buttons at the bottom:

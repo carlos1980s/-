@@ -125,10 +125,11 @@ const stage = $("doc");
 let paras = [];
 let bulletproof = false;
 
-const tilt = () => (innerWidth <= 900 ? 26 : 40);
-const setTilt = () => stage.style.setProperty("--tilt", `${tilt()}deg`);
-addEventListener("resize", setTilt);
-setTilt();
+const restTilt = () => (innerWidth <= 900 ? 26 : 40);
+let tilt = restTilt();
+const setTilt = (deg) => { tilt = Math.max(0, Math.min(restTilt() + 12, deg)); stage.style.setProperty("--tilt", `${tilt}deg`); };
+addEventListener("resize", () => setTilt(restTilt()));
+setTilt(tilt);
 
 $("exit").addEventListener("click", () => {
   setGlide(false);
@@ -138,28 +139,26 @@ $("exit").addEventListener("click", () => {
   window.scrollTo(0, 0);
 });
 
-// The page can be grabbed: a finger or the mouse dragged sideways turns it on
-// the table so the raised text is seen from the side. Double tap straightens it.
-const grab = { id: null, x: 0, turn: 0, moved: false };
-let turn = 0;
-const setTurn = (deg) => { turn = Math.max(-24, Math.min(24, deg)); stage.style.setProperty("--turn", `${turn}deg`); };
+// The page can be grabbed: a finger or the mouse dragged to the right makes
+// the page steeper, to the left lays it flatter. Double tap puts it back.
+const grab = { id: null, x: 0, tilt: 0, moved: false };
 stage.addEventListener("pointerdown", (e) => {
   if (e.button || e.target.closest("button, a, input")) return;
-  Object.assign(grab, { id: e.pointerId, x: e.clientX, turn, moved: false });
+  Object.assign(grab, { id: e.pointerId, x: e.clientX, tilt, moved: false });
 });
 addEventListener("pointermove", (e) => {
   if (e.pointerId !== grab.id) return;
   const dx = e.clientX - grab.x;
   if (!grab.moved && Math.abs(dx) < 8) return;
   if (!grab.moved) { grab.moved = true; stage.classList.add("dragging"); }
-  setTurn(grab.turn + dx * 0.09);
+  setTilt(grab.tilt + dx * 0.14);
 });
 for (const type of ["pointerup", "pointercancel"]) addEventListener(type, (e) => {
   if (e.pointerId !== grab.id) return;
   grab.id = null;
   stage.classList.remove("dragging");
 });
-stage.addEventListener("dblclick", () => setTurn(0));
+stage.addEventListener("dblclick", () => setTilt(restTilt()));
 
 // The page is tilted around the line across the middle of the screen, so
 // scrolling feels like moving over a surface. The paragraph there is in focus.
@@ -336,7 +335,7 @@ function render({ title, summary, paragraphs, highlights, questions = [] }, with
   $("signoff").hidden = !bulletproof;
   $("title").textContent = title;
   $("summary").textContent = summary;
-  setTurn(0);
+  setTilt(restTilt());
   glide.stopped.clear();
   $("toast").hidden = true;
 
