@@ -80,6 +80,21 @@ The repository has a `render.yaml` blueprint. In Render choose
 Claude only returns sentence numbers, never text, so the words on screen are
 always the document's own.
 
+## Testing the pre-read (`eval/`)
+
+Checks how well a cheaper model does the pre-read, with a stronger model as judge.
+
+```bash
+node eval/gen.mjs --n 300                       # Opus writes 300 varied documents with hidden answers
+node eval/run.mjs --prompt v0 --split train     # Haiku pre-reads them with the current prompt
+node eval/judge.mjs --prompt v0 --split train   # hidden-answer scores + Opus grades each pre-read
+```
+
+Every fifth document is held out (`--split test`) so a prompt tuned on the rest
+can be checked on documents it was not tuned on. A new prompt goes in
+`eval/prompts/v1.txt` and is run with `--prompt v1`. Results land in
+`eval/data/` (not committed). The scripts need `ANTHROPIC_API_KEY`.
+
 ## Limits
 
 - Scanned PDFs (images of pages) have no text to extract; there is no OCR yet.
