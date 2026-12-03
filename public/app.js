@@ -199,6 +199,21 @@ function placeCamera() {
 }
 addEventListener("scroll", placeCamera, { passive: true });
 addEventListener("resize", placeCamera);
+// Some phone browsers (apps that open links in their own window) do not report
+// every scroll. The page must still follow, or the text grows as it moves away
+// from where the tilt was last set. So the position is also checked on every
+// frame, and the scroll-driven checks below run from here too.
+const seen = { y: -1, h: -1 };
+function follow() {
+  requestAnimationFrame(follow);
+  if (reader.hidden || (scrollY === seen.y && innerHeight === seen.h)) return;
+  seen.y = scrollY; seen.h = innerHeight;
+  placeCamera();
+  gate();
+  atEnd();
+}
+requestAnimationFrame(follow);
+for (const type of ["touchmove", "touchend"]) addEventListener(type, () => { seen.y = -1; }, { passive: true });
 
 // Glide: the page scrolls by itself and the speed follows the relief. It
 // hurries over ordinary and background text, slows on main points, crawls past
