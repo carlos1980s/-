@@ -1,0 +1,16 @@
+services:
+  - type: web
+    name: preread
+    runtime: node
+    plan: free
+    branch: ccr-590aea9a-gz7n6p
+    buildCommand: npm ci
+    startCommand: node server.js
+    healthCheckPath: /healthz
+    envVars:
+      - key: NODE_VERSION
+        value: 22
+      - key: ANTHROPIC_API_KEY
+        sync: false
+      - key: APP_PASSWORD
+        sync: false

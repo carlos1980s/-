@@ -8,6 +8,7 @@
     "start": "node --env-file-if-exists=.env server.js",
     "demo": "PREREAD_DEMO=1 node server.js"
   },
+  "engines": { "node": ">=22" },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.16.0",
     "@mozilla/readability": "^0.6.0",

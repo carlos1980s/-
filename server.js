@@ -1,3 +1,4 @@
+import crypto from "node:crypto";
 import express from "express";
 import multer from "multer";
 import Anthropic from "@anthropic-ai/sdk";
@@ -9,6 +10,21 @@ import { analyze, demoAnalyze } from "./lib/analyze.js";
 const DEMO = process.env.PREREAD_DEMO === "1";
 const app = express();
 const upload = multer({ storage: multer.memoryStorage(), limits: { fileSize: 30 * 1024 * 1024 } });
+
+app.get("/healthz", (_req, res) => res.send("ok"));
+
+// Optional password for a public deployment, so strangers cannot spend the API key.
+// Any user name works; only the password is checked.
+const PASSWORD = process.env.APP_PASSWORD;
+if (PASSWORD) {
+  const hash = (v) => crypto.createHash("sha256").update(v).digest();
+  app.use((req, res, next) => {
+    const [scheme, encoded] = (req.headers.authorization || "").split(" ");
+    const given = scheme === "Basic" ? Buffer.from(encoded || "", "base64").toString().split(":").slice(1).join(":") : "";
+    if (crypto.timingSafeEqual(hash(given), hash(PASSWORD))) return next();
+    res.set("WWW-Authenticate", 'Basic realm="PreRead"').status(401).send("Password required.");
+  });
+}
 
 app.use(express.static(new URL("./public", import.meta.url).pathname));
 

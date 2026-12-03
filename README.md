@@ -23,6 +23,16 @@ npm start               # open http://localhost:3000
 To try the interface without a key, `npm run demo` uses simple keyword rules
 in place of the AI.
 
+## Deploy on Render
+
+The repository has a `render.yaml` blueprint. In Render choose
+**New > Blueprint**, pick this repository, and fill in the two values it asks for:
+
+- `ANTHROPIC_API_KEY`: your Anthropic key.
+- `APP_PASSWORD`: a password of your choice. Visitors must enter it (with any
+  user name) before they can use the app, so strangers who find the address
+  cannot spend your key. Leave it empty for no password.
+
 ## How it works
 
 1. **Extract** (`lib/extract.js`): the server pulls the text out of the document
