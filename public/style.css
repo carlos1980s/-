@@ -648,3 +648,56 @@ body:not(.hide-critical) .w.critical, body .w.critical.signed, body:not(.hide-ma
   background: linear-gradient(rgba(255, 255, 255, .78), rgba(255, 255, 255, .3) 46%, rgba(255, 255, 255, 0) 48%), linear-gradient(rgba(var(--k), .82), rgba(var(--k), 1));
   box-shadow: inset 0 2px 0 rgba(255, 255, 255, .98), inset 0 -3px 5px rgba(0, 0, 0, .1);
 }
+
+/* ==========================================================================
+   Depth and structure, in neutral glass.
+   The blue added to the glass (a blue glow in the card, cobalt in the button,
+   blue shadows, blue in the headline) is gone: glass has no colour of its own
+   and takes it only from the photograph behind. Depth comes from thickness
+   instead: each pane has a visible edge and casts a shadow by its height.
+   ========================================================================== */
+:root {
+  --edge: 0 1px 0 rgba(255, 255, 255, .95), 0 5px 0 -1px rgba(255, 255, 255, .5), 0 6px 0 -1px rgba(21, 23, 43, .1);
+  --cast-low: 0 10px 14px -8px rgba(21, 23, 43, .28);
+  --cast-high: 0 26px 34px -16px rgba(21, 23, 43, .5);
+  --glass-rim: inset 0 2.5px 0 #fff, inset 0 0 0 2px rgba(255, 255, 255, .78), inset 0 -3px 4px rgba(255, 255, 255, .7);
+  --porcelain: radial-gradient(62% 40% at 30% 14%, #fff 0 58%, rgba(255, 255, 255, 0) 60%), radial-gradient(130% 150% at 30% 0%, #fff 0 30%, #f6f6f8 55%, #dedfe6 100%);
+}
+.start-side {
+  background:
+    radial-gradient(150% 62% at 38% -24%, rgba(255, 255, 255, .8) 0 49.6%, rgba(255, 255, 255, 0) 50%),
+    linear-gradient(128deg, rgba(255, 255, 255, .5) 0%, rgba(255, 255, 255, .1) 26%, rgba(255, 255, 255, 0) 44%),
+    linear-gradient(170deg, rgba(255, 255, 255, .34), rgba(255, 255, 255, .2));
+  backdrop-filter: blur(30px) saturate(1.05) brightness(1.06); -webkit-backdrop-filter: blur(30px) saturate(1.05) brightness(1.06);
+  box-shadow: var(--glass-rim), 0 1px 0 rgba(255, 255, 255, .95), 0 9px 0 -2px rgba(255, 255, 255, .5), 0 10px 0 -2px rgba(21, 23, 43, .1), 0 60px 70px -40px rgba(21, 23, 43, .55);
+  padding-bottom: 30px;
+}
+.start-side h1 { background: none; -webkit-background-clip: border-box; background-clip: border-box; color: var(--ink); -webkit-text-fill-color: currentColor; text-shadow: 0 1px 0 rgba(255, 255, 255, .8), 0 14px 18px rgba(21, 23, 43, .16); }
+
+/* Structure: the card is three parts. What it is, how it marks, where to start. An etched line and a small label open each of the last two. */
+.label { margin: 22px 0 12px; padding-top: 18px; font-size: 11px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: rgba(21, 23, 43, .5);
+  background: linear-gradient(rgba(21, 23, 43, .13), rgba(21, 23, 43, .13)) top / 100% 1px no-repeat, linear-gradient(rgba(255, 255, 255, .9), rgba(255, 255, 255, .9)) 0 1px / 100% 1px no-repeat; }
+body[data-view="start"] .lede { margin-bottom: 0; }
+.start-side .key { margin-bottom: 0; }
+
+/* Three heights. The colour pieces lie low, the main button stands highest, the last capsule is cut into the glass. */
+.start-side .key li { box-shadow: inset 0 1.5px 0 rgba(255, 255, 255, .98), inset 0 0 0 1px rgba(var(--g), .8), inset 0 -5px 8px rgba(255, 255, 255, .42), 0 3px 0 -1px rgba(var(--g), .75), var(--cast-low); }
+.primary {
+  background: radial-gradient(90% 100% at 50% 124%, rgba(255, 255, 255, .5), rgba(255, 255, 255, 0) 60%), linear-gradient(rgba(58, 62, 84, .95), rgba(16, 18, 34, .98));
+  box-shadow: inset 0 1.5px 0 rgba(255, 255, 255, .8), inset 0 0 0 1.5px rgba(255, 255, 255, .22), inset 0 -4px 7px rgba(255, 255, 255, .28), 0 5px 0 -1px #0c0e1c, var(--cast-high);
+  text-shadow: 0 1px 2px rgba(0, 0, 0, .5); transform: translateY(-2px);
+}
+.primary:hover { transform: translateY(-3px); box-shadow: inset 0 1.5px 0 rgba(255, 255, 255, .85), inset 0 0 0 1.5px rgba(255, 255, 255, .26), inset 0 -4px 7px rgba(255, 255, 255, .32), 0 6px 0 -1px #0c0e1c, 0 30px 38px -16px rgba(21, 23, 43, .55); }
+.primary:active { transform: translateY(2px); box-shadow: inset 0 1.5px 0 rgba(255, 255, 255, .7), inset 0 0 0 1.5px rgba(255, 255, 255, .2), 0 1px 0 #0c0e1c, var(--cast-low); }
+#confirm:disabled { transform: none; }
+body[data-view="start"] .bp-row { margin-top: 18px; background: linear-gradient(rgba(21, 23, 43, .1), rgba(21, 23, 43, .03)); box-shadow: inset 0 3px 6px rgba(21, 23, 43, .2), inset 0 0 0 1px rgba(21, 23, 43, .06), 0 1.5px 0 rgba(255, 255, 255, .95); }
+body[data-view="start"] .bp-row::before { display: none; }
+.info, .tick { box-shadow: inset 0 2.5px 1px #fff, inset 0 -7px 10px rgba(21, 23, 43, .2), inset 0 0 0 1px rgba(255, 255, 255, .95), 0 3px 0 -1px rgba(120, 124, 140, .7), var(--cast-low); }
+.ghost, .example-open, .tab.on, .q button.opt, .bar #glide { box-shadow: inset 0 2px 0 #fff, inset 0 -7px 10px rgba(21, 23, 43, .14), inset 0 0 0 1px rgba(255, 255, 255, .9), 0 3px 0 -1px rgba(150, 154, 170, .75), var(--cast-low); }
+
+/* The floating panes: an edge and a neutral shadow */
+.brand, body[data-view="start"] .eyebrow, .eyebrow, .counts span { box-shadow: var(--glass-rim), var(--edge), var(--cast-low); }
+.bar { box-shadow: var(--glass-rim), var(--edge), var(--cast-high); }
+.region::before { box-shadow: inset 0 0 0 2px rgba(255, 255, 255, .95), inset 0 4px 0 #fff, inset 0 -30px 40px -26px rgba(21, 23, 43, .1), 0 0 0 1px rgba(255, 255, 255, .5), 0 60px 70px -46px rgba(21, 23, 43, .5); }
+.sheet { box-shadow: var(--glass-rim), 0 -26px 70px -26px rgba(21, 23, 43, .5); }
+.toast { box-shadow: var(--glass-rim), var(--edge), var(--cast-high); }
