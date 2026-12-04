@@ -6,10 +6,55 @@ const el = (tag, className, text) => {
   return e;
 };
 const show = (which) => {
-  for (const id of ["start", "busy", "reader"]) $(id).hidden = id !== which;
+  for (const id of ["start", "busy", "reader", "cert"]) $(id).hidden = id !== which;
   document.body.dataset.view = which;
 };
 const RANK = { none: 0, background: 1, main: 2, critical: 3 };
+
+// ---- Sharing ---------------------------------------------------------------
+// The document on screen: { title, paragraphs, highlights, questions }, plus
+// `by` and `share` when it was sent by someone else.
+let current = null;
+const toB64u = (bytes) => {
+  let text = "";
+  for (let i = 0; i < bytes.length; i += 0x8000) text += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+  return btoa(text).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+};
+const fromB64u = (text) => Uint8Array.from(atob(text.replace(/-/g, "+").replace(/_/g, "/")), (c) => c.charCodeAt(0));
+async function gzip(bytes, unzip) {
+  const stream = new Blob([bytes]).stream().pipeThrough(unzip ? new DecompressionStream("gzip") : new CompressionStream("gzip"));
+  return new Uint8Array(await new Response(stream).arrayBuffer());
+}
+// A whole marked document, squeezed into text that fits in a link.
+async function pack(value) {
+  const raw = new TextEncoder().encode(JSON.stringify(value));
+  try { return `z${toB64u(await gzip(raw))}`; } catch { return `j${toB64u(raw)}`; }
+}
+async function unpack(text) {
+  const bytes = fromB64u(text.slice(1));
+  return JSON.parse(new TextDecoder().decode(text[0] === "z" ? await gzip(bytes, true) : bytes));
+}
+// The fingerprint of a document's text: the same text always gives the same one.
+async function fingerprint(paragraphs) {
+  const text = paragraphs.map((p) => p.sentences.map((x) => x.text).join(" ")).join("\n");
+  const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text));
+  return [...new Uint8Array(digest)].map((b) => b.toString(16).padStart(2, "0")).join("");
+}
+// Hand a link to the phone's share sheet, or copy it where there is none.
+async function handOver(title, text, url, note) {
+  if (navigator.share) {
+    try { await navigator.share({ title, text, url }); note.textContent = "Sent."; return; }
+    catch (err) { if (err.name === "AbortError") return; }
+  }
+  try { await navigator.clipboard.writeText(url); note.textContent = "Link copied. Paste it into a message or an email."; }
+  catch { note.textContent = `Copy this link: ${url}`; }
+}
+const postJson = async (path, body) => {
+  const res = await fetch(path, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(data.error || "Something went wrong. Try again.");
+  return data;
+};
 
 
 
@@ -61,6 +106,7 @@ $("form").addEventListener("submit", async (e) => {
     const body = await res.json().catch(() => ({ error: "The server gave an unreadable answer." }));
     if (!res.ok) throw new Error(body.error);
     show("reader");
+    current = body;
     render(body, withSignOff);
     window.scrollTo(0, 0);
   } catch (err) {
@@ -114,6 +160,7 @@ const SAMPLE = (() => {
 $("example").replaceChildren(buildPage(SAMPLE.paragraphs, SAMPLE.highlights, false).page);
 $("open-example").addEventListener("click", () => {
   show("reader");
+  current = SAMPLE;
   render(SAMPLE, true);
   window.scrollTo(0, 0);
 });
@@ -358,7 +405,7 @@ async function fetchExplanation() {
   out.textContent = given.length ? "Trying another way…" : "Putting it in plain words…";
   $("explainer-again").disabled = true;
   try {
-    const res = await fetch("/api/explain", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ ...input, previous: given }) });
+    const res = await fetch("/api/explain", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ ...input, previous: given, share: current?.share }) });
     const body = await res.json().catch(() => ({}));
     if (!res.ok || !body.explanation) throw new Error(body.error || "Could not get an explanation. Try again.");
     explained.set(input.passage, [...given, body.explanation]);
@@ -447,7 +494,13 @@ function buildPage(paragraphs, highlights, notes) {
 // ---- Render a pre-read ------------------------------------------------------
 function render({ title, paragraphs, highlights, questions = [] }, withSignOff) {
   bulletproof = withSignOff;
+  const started = Date.now(), askedAbout = new Set(), sentBy = current?.by || "";
   $("signoff").hidden = true; // appears at the end of the document
+  $("send").hidden = !!sentBy;  // a document someone sent you is signed, not passed on
+  $("cert-actions").hidden = true;
+  $("done").hidden = true;
+  $("sheet-end").hidden = false;
+  $("signer").placeholder = sentBy ? "Your name" : "Your name (optional)";
   $("title").textContent = title;
   glide.stopped.clear();
   $("toast").hidden = true;
@@ -502,6 +555,7 @@ function render({ title, paragraphs, highlights, questions = [] }, withSignOff) 
     ask.setAttribute("aria-label", "I don't understand this passage");
     onTap(ask, () => {
       setGlide(false);
+      askedAbout.add(i);
       explainedFrom = blocks[0];
       explainPassage({
         passage: blocks.map((m) => m.textContent).join("").trim(),
@@ -579,9 +633,11 @@ function render({ title, paragraphs, highlights, questions = [] }, withSignOff) 
   $("signer").value = "";
   $("sheet-end").hidden = false;
   $("done").hidden = true;
-  $("confirm").onclick = () => {
+  $("confirm").onclick = async () => {
+    const signer = $("signer").value.trim();
+    if (sentBy && !signer) { $("signer").placeholder = "Your name is needed to sign"; $("signer").focus(); return; }
     signedOff = true;
-    const who = $("signer").value.trim() || "You";
+    const who = signer || "You";
     $("done").textContent =
       `Signed off ✓  ${who} read "${title}", ticked ${signed.size} of ${critical.length} red ` +
       `passage${critical.length === 1 ? "" : "s"}${unclear.size ? ` (${unclear.size} set aside as not understood)` : ""} and answered ${questions.length} ` +
@@ -589,6 +645,26 @@ function render({ title, paragraphs, highlights, questions = [] }, withSignOff) 
     $("done").hidden = false;
     $("sheet-end").hidden = true;
     update();
+    // The certificate: the same facts, signed by the server, behind a link.
+    const note = $("cert-note");
+    $("cert-actions").hidden = false;
+    $("cert-send").hidden = $("cert-open").hidden = true;
+    note.textContent = "Preparing your certificate…";
+    try {
+      const { id } = await postJson("/api/certificate", {
+        title, signer, by: sentBy, hash: await fingerprint(paragraphs),
+        red: critical.length, ok: signed.size, aside: unclear.size, q: questions.length,
+        asked: askedAbout.size, mins: Math.max(1, Math.round((Date.now() - started) / 60000)),
+      });
+      const url = `${location.origin}/c/${id}`;
+      $("cert-open").href = url;
+      $("cert-send").textContent = sentBy ? `Send the certificate to ${sentBy}` : "Send the certificate";
+      $("cert-send").onclick = () => handOver(`Certificate of reading: ${title}`, `${who === "You" ? "I" : who} read and signed off "${title}" on Glasspaper.`, url, note);
+      $("cert-send").hidden = $("cert-open").hidden = false;
+      note.textContent = sentBy ? `${sentBy} is waiting for this certificate.` : "Anyone with the link can see the certificate. It does not contain the document.";
+    } catch (err) {
+      note.textContent = `The certificate could not be made: ${err.message}`;
+    }
   };
   update();
   placeCamera();
@@ -598,3 +674,81 @@ function render({ title, paragraphs, highlights, questions = [] }, withSignOff) 
   stage.classList.add("fly");
   setTimeout(atEnd, 300); // a document that fits the screen is already at its end
 }
+
+
+// ---- Send a document for review ----------------------------------------------
+$("send").addEventListener("click", () => { setGlide(false); $("sender-note").textContent = ""; $("sender").showModal(); });
+$("sender-go").addEventListener("click", async () => {
+  const note = $("sender-note"), by = $("sender-name").value.trim();
+  if (!current) return;
+  note.textContent = "Making the link…";
+  try {
+    const hash = await fingerprint(current.paragraphs);
+    const { token } = await postJson("/api/share", { hash });
+    const payload = await pack({
+      t: current.title, by, k: token,
+      p: current.paragraphs.map((p) => p.sentences.map((x) => x.text)),
+      h: current.highlights.map((h) => [h.from, h.to, h.level[0], h.note || ""]),
+      q: current.questions || [],
+    });
+    const url = `${location.origin}/r#${payload}`;
+    if (url.length > 60000) { note.textContent = "This document is too long to travel inside a link. Sending long documents needs storage on the server, which is not set up yet."; return; }
+    await handOver(`Please read and sign: ${current.title}`, `${by || "Someone"} asks you to read and sign "${current.title}". Open the link, confirm the red passages, answer the questions and sign.`, url, note);
+  } catch (err) { note.textContent = err.message; }
+});
+
+// ---- Arriving by a link ------------------------------------------------------
+const LEVELS = { c: "critical", m: "main", b: "background" };
+async function openShared(payload) {
+  show("busy");
+  try {
+    const d = await unpack(payload);
+    let id = 0;
+    const paragraphs = d.p.map((sentences) => ({ sentences: sentences.map((text) => ({ id: id++, text })) }));
+    current = {
+      title: d.t, paragraphs, questions: d.q || [], by: d.by || "Someone",
+      highlights: d.h.map(([from, to, level, note]) => ({ from, to, level: LEVELS[level], note })),
+      share: { hash: await fingerprint(paragraphs), token: d.k },
+    };
+    show("reader");
+    render(current, true);
+    window.scrollTo(0, 0);
+    toast(`${current.by} asks you to read and sign this document. Confirm each red passage, then sign off at the end.`);
+  } catch (err) {
+    console.error(err);
+    show("start");
+    $("error").textContent = "This link is incomplete or damaged. Ask the sender to send it again.";
+    $("error").hidden = false;
+    $("newdoc").showModal();
+  }
+}
+async function openCertificate(id) {
+  show("cert");
+  const fact = (text) => $("cert-facts").append(el("li", "", text));
+  const res = await fetch(`/api/certificate/${encodeURIComponent(id)}`).then((r) => r.json()).catch(() => ({ valid: false }));
+  $("cert-facts").replaceChildren();
+  if (!res.valid) {
+    $("cert-name").textContent = "Not valid";
+    $("cert-line").textContent = "This certificate link was altered or is incomplete.";
+    $("cert-title").textContent = "";
+    $("cert-seal").textContent = "✕ Not issued by Glasspaper in this form";
+    $("cert-seal").classList.add("bad");
+    $("cert-print").textContent = "Ask the person who sent it for the original link.";
+    return;
+  }
+  const c = res.data, when = new Date(c.at);
+  document.title = `Certificate · ${c.title}`;
+  $("cert-name").textContent = c.signer || "A reader";
+  $("cert-line").textContent = "read and signed off";
+  $("cert-title").textContent = c.title;
+  fact(`${c.ok} of ${c.red} passage${c.red === 1 ? "" : "s"} needing care confirmed`);
+  if (c.aside) fact(`${c.aside} set aside as not understood`);
+  fact(`${c.q} question${c.q === 1 ? "" : "s"} about the document answered correctly`);
+  if (c.asked) fact(`${c.asked} passage${c.asked === 1 ? "" : "s"} explained on request`);
+  fact(`About ${c.mins} minute${c.mins === 1 ? "" : "s"} with the document`);
+  if (c.by) fact(`Requested by ${c.by}`);
+  $("cert-seal").textContent = `✓ Issued by Glasspaper on ${when.toLocaleDateString(undefined, { day: "numeric", month: "long", year: "numeric" })} at ${when.toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit" })}, and unchanged since`;
+  $("cert-print").textContent = `Document fingerprint ${c.hash.match(/.{4}/g).join(" ")}. This certificate records that the reader went through the document in Glasspaper, confirmed the passages an AI marked as needing care and answered questions about it. The marking is done by an AI and can miss things. It is not legal advice and not a signature on the document itself.`;
+}
+if (location.pathname.startsWith("/c/")) openCertificate(location.pathname.slice(3));
+else if (location.pathname === "/r" && location.hash.length > 2) openShared(location.hash.slice(1));

@@ -104,6 +104,18 @@ prompt now in `lib/analyze.js`. Results land in
 Another model is run with `--model claude-opus-5-5 --name opus-v0` and judged with
 `--name opus-v0`. Results of the first test are in `eval/RESULTS.md`.
 
+## Sharing
+
+- **Certificate.** After signing off, the reader gets a link to a certificate page: who read which
+  document, when, how many red passages were confirmed or set aside, the questions answered. The
+  server signs the certificate, so the link cannot be altered; the document itself is not in it.
+- **Send for review.** The **Send** button in the reader makes a link that carries the marked
+  document inside the link. The person who opens it reads, confirms, answers and signs with their
+  name, then sends their certificate back. They need no password, and can ask for explanations.
+- Nothing is stored on the server for either. That keeps documents private, but it means a very
+  long document does not fit in a link (the limit is about 60,000 characters of link), and the
+  sender is not told automatically when the reader signs.
+
 ## Limits
 
 - Scanned PDFs (images of pages) have no text to extract; there is no OCR yet.

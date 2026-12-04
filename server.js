@@ -16,17 +16,43 @@ app.get("/healthz", (_req, res) => res.send("ok"));
 // Optional password for a public deployment, so strangers cannot spend the API key.
 // Any user name works; only the password is checked.
 const PASSWORD = process.env.APP_PASSWORD;
-if (PASSWORD) {
-  const hash = (v) => crypto.createHash("sha256").update(v).digest();
-  app.use((req, res, next) => {
-    const [scheme, encoded] = (req.headers.authorization || "").split(" ");
-    const given = scheme === "Basic" ? Buffer.from(encoded || "", "base64").toString().split(":").slice(1).join(":") : "";
-    if (crypto.timingSafeEqual(hash(given), hash(PASSWORD))) return next();
-    res.set("WWW-Authenticate", 'Basic realm="Glasspaper"').status(401).send("Password required.");
-  });
+const sha = (v) => crypto.createHash("sha256").update(v).digest();
+function authorized(req) {
+  if (!PASSWORD) return true;
+  const [scheme, encoded] = (req.headers.authorization || "").split(" ");
+  const given = scheme === "Basic" ? Buffer.from(encoded || "", "base64").toString().split(":").slice(1).join(":") : "";
+  return crypto.timingSafeEqual(sha(given), sha(PASSWORD));
+}
+// People who receive a shared document or a certificate have no password. They
+// can open those two pages, the files the page needs, and nothing that starts
+// a new pre-read. (An explanation is checked inside its own route.)
+const OPEN = /^\/(c\/[\w.-]+|r|style\.css|app\.js|img\/.*|fonts\/.*|api\/certificate(\/[\w.-]+)?|api\/explain)$/;
+app.use((req, res, next) => {
+  if (authorized(req) || OPEN.test(req.path)) return next();
+  res.set("WWW-Authenticate", 'Basic realm="Glasspaper"').status(401).send("Password required.");
+});
+
+// Sharing without a database. A certificate is its own record: the facts,
+// signed by this server, travel in the link, so the link cannot be altered.
+// A shared document also travels in its link; the server only signs a token
+// for it, which lets the person who receives it ask for explanations.
+const SECRET = sha(`glasspaper:${process.env.SHARE_SECRET || process.env.ANTHROPIC_API_KEY || "demo"}`);
+const signature = (text) => crypto.createHmac("sha256", SECRET).update(text).digest("base64url").slice(0, 32);
+const same = (a, b) => typeof a === "string" && typeof b === "string" && a.length === b.length && crypto.timingSafeEqual(Buffer.from(a), Buffer.from(b));
+const shareToken = (hash) => signature(`share:${hash}`);
+const validShare = (share) => /^[0-9a-f]{64}$/.test(share?.hash || "") && same(share.token, shareToken(share.hash));
+// A small allowance per key and hour, kept in memory.
+const used = new Map();
+function allow(key, limit) {
+  const hour = Math.floor(Date.now() / 3600000);
+  const u = used.get(key);
+  if (!u || u.hour !== hour) { used.set(key, { hour, n: 1 }); if (used.size > 5000) used.clear(); return true; }
+  return ++u.n <= limit;
 }
 
 const dir = (p) => new URL(p, import.meta.url).pathname;
+// The certificate page and the page for a shared document are the same app.
+app.get(["/c/:id", "/r"], (_req, res) => res.sendFile(dir("./public/index.html")));
 app.use("/fonts/inter", express.static(dir("./node_modules/@fontsource-variable/inter"), { maxAge: "30d" }));
 app.use("/fonts/serif", express.static(dir("./node_modules/@fontsource/instrument-serif"), { maxAge: "30d" }));
 app.use("/fonts/fraunces", express.static(dir("./node_modules/@fontsource-variable/fraunces"), { maxAge: "30d" }));
@@ -94,6 +120,11 @@ app.post("/api/preread", upload.single("file"), async (req, res) => {
 // sends the passage and the paragraph around it; nothing is kept on the server.
 app.post("/api/explain", express.json({ limit: "200kb" }), async (req, res) => {
   try {
+    // Either the owner (password) or someone reading a document the owner shared.
+    if (!authorized(req)) {
+      if (!validShare(req.body?.share)) return res.status(401).json({ error: "Explanations are not available for this document." });
+      if (!allow(`explain:${req.body.share.token}`, 60)) return res.status(429).json({ error: "Too many explanations asked for this document. Try again later." });
+    }
     const clip = (v, n) => (typeof v === "string" ? v.trim().slice(0, n) : "");
     const passage = clip(req.body?.passage, 4000);
     if (!passage) return res.status(400).json({ error: "No passage to explain." });
@@ -108,6 +139,36 @@ app.post("/api/explain", express.json({ limit: "200kb" }), async (req, res) => {
     const busy = err instanceof Anthropic.RateLimitError;
     res.status(busy ? 429 : 502).json({ error: busy ? "The AI service is busy. Try again in a moment." : "Could not get an explanation. Try again." });
   }
+});
+
+// The owner asks for a token before sending a document to someone.
+app.post("/api/share", express.json({ limit: "10kb" }), (req, res) => {
+  const hash = String(req.body?.hash || "");
+  if (!/^[0-9a-f]{64}$/.test(hash)) return res.status(400).json({ error: "No document to share." });
+  res.json({ token: shareToken(hash) });
+});
+
+// A certificate of reading. The page reports what happened; the server adds
+// the time and signs the lot.
+app.post("/api/certificate", express.json({ limit: "20kb" }), (req, res) => {
+  if (!allow(`cert:${req.ip}`, 40)) return res.status(429).json({ error: "Too many certificates. Try again later." });
+  const b = req.body || {};
+  const text = (v, n) => (typeof v === "string" ? v.replace(/\s+/g, " ").trim().slice(0, n) : "");
+  const count = (v) => (Number.isInteger(v) && v >= 0 && v < 100000 ? v : 0);
+  if (!text(b.title, 200) || !/^[0-9a-f]{64}$/.test(b.hash || "")) return res.status(400).json({ error: "Nothing to certify." });
+  const data = {
+    v: 1, title: text(b.title, 200), signer: text(b.signer, 80), by: text(b.by, 80), hash: b.hash.slice(0, 16),
+    red: count(b.red), ok: Math.min(count(b.ok), count(b.red)), aside: Math.min(count(b.aside), count(b.red)),
+    q: count(b.q), asked: count(b.asked), mins: count(b.mins), at: new Date().toISOString(),
+  };
+  const body = Buffer.from(JSON.stringify(data)).toString("base64url");
+  res.json({ id: `${body}.${signature(`cert:${body}`)}` });
+});
+app.get("/api/certificate/:id", (req, res) => {
+  const [body, sig] = String(req.params.id).split(".");
+  if (!body || !same(sig, signature(`cert:${body}`))) return res.status(404).json({ valid: false });
+  try { res.json({ valid: true, data: JSON.parse(Buffer.from(body, "base64url").toString()) }); }
+  catch { res.status(404).json({ valid: false }); }
 });
 
 const port = process.env.PORT || 3000;

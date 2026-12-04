@@ -770,3 +770,35 @@ body[data-view="start"] .lede { color: rgba(21, 23, 43, .92); text-shadow: 0 1px
 #doc p.focus { color: #0d0f22; }
 .w.critical, .w.main { text-shadow: none; }
 body:not(.hide-background) .w.background { background: rgba(var(--background), .34); color: #1d4290; }
+
+
+/* ==========================================================================
+   Sharing: the Send button, the certificate actions and the certificate page.
+   ========================================================================== */
+.ico.send { width: 15px; height: 13px; }
+.ico.send::before { content: ""; position: absolute; left: 0; top: 0; border: 6.5px solid transparent; border-left: 15px solid currentColor; border-right: 0; }
+.ico.send::after { content: ""; position: absolute; left: 0; top: 5.5px; width: 8px; height: 2px; background: #fff; }
+.cert-actions { display: grid; gap: 12px; margin-top: 18px; }
+.cert-link { display: block; text-align: center; text-decoration: none; padding: 13px 18px; border-radius: 999px; font-size: 15px; font-weight: 600; color: var(--ink); }
+.cert-actions .sheet-red { margin: 0; text-align: center; }
+.sender-go { margin-top: 18px; }
+.sender-note { margin: 14px 0 0; overflow-wrap: anywhere; }
+.fineprint { margin-top: 18px; font-size: 12.5px; line-height: 1.5; color: rgba(21, 23, 43, .62); }
+
+.cert { max-width: 620px; margin: 0 auto; padding: 3vh 16px 60px; }
+.cert-card { position: relative; padding: 40px 34px 30px; border-radius: 38px;
+  background:
+    radial-gradient(150% 62% at 38% -24%, rgba(255, 255, 255, .6) 0 49.6%, rgba(255, 255, 255, 0) 50%),
+    linear-gradient(170deg, rgba(255, 255, 255, .82), rgba(255, 255, 255, .7));
+  backdrop-filter: blur(22px) saturate(1.2); -webkit-backdrop-filter: blur(22px) saturate(1.2);
+  box-shadow: var(--glass-rim), 0 1px 0 rgba(255, 255, 255, .95), 0 9px 0 -2px rgba(255, 255, 255, .5), 0 10px 0 -2px rgba(21, 23, 43, .1), 0 60px 70px -40px rgba(21, 23, 43, .55); }
+.cert-kind { margin-top: 0; padding-top: 0; background: none; }
+.cert-card h1 { font-size: clamp(44px, 9vw, 68px); line-height: .98; font-weight: 420; letter-spacing: -.04em; margin: 6px 0 10px; overflow-wrap: anywhere; }
+.cert-card .claim { margin-bottom: 6px; color: rgba(21, 23, 43, .7); }
+.cert-title { font-family: var(--serif); font-variation-settings: "SOFT" 100, "WONK" 0; font-style: italic; font-size: clamp(24px, 4.4vw, 32px); line-height: 1.15; letter-spacing: -.02em; margin-bottom: 26px; overflow-wrap: anywhere; }
+.cert-facts { list-style: none; margin: 0 0 24px; padding: 0; display: grid; gap: 9px; }
+.cert-facts li { padding: 12px 18px; border-radius: 18px; font-size: 15.5px; font-weight: 550; background: var(--porcelain); box-shadow: inset 0 2px 0 #fff, inset 0 -7px 10px rgba(21, 23, 43, .1), inset 0 0 0 1px rgba(255, 255, 255, .9), 0 3px 0 -1px rgba(150, 154, 170, .6), var(--cast-low); }
+.cert-seal { padding: 14px 18px; border-radius: 18px; font-weight: 650; font-size: 15px; line-height: 1.4; color: var(--ok-ink); background: linear-gradient(rgba(var(--ok), .14), rgba(var(--ok), .26)); box-shadow: inset 0 1.5px 0 rgba(255, 255, 255, .8), inset 0 0 0 1px rgba(var(--ok), .5); }
+.cert-seal.bad { color: #9c2318; background: linear-gradient(rgba(var(--critical), .12), rgba(var(--critical), .22)); box-shadow: inset 0 1.5px 0 rgba(255, 255, 255, .8), inset 0 0 0 1px rgba(214, 59, 43, .45); }
+.cert-card > .cert-link { margin-top: 22px; }
+@media (max-width: 900px) { .cert-card { padding: 30px 22px 24px; border-radius: 32px; } }

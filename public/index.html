@@ -8,7 +8,7 @@
   <link rel="stylesheet" href="/fonts/figtree/wght-italic.css">
   <link rel="stylesheet" href="/fonts/fraunces/full.css">
   <link rel="stylesheet" href="/fonts/fraunces/full-italic.css">
-  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="/style.css">
 </head>
 <body data-view="start">
   <div class="scene" aria-hidden="true">
@@ -129,6 +129,7 @@
     <!-- The only controls: glide, sign off, exit -->
     <nav class="bar">
       <button id="glide" type="button" aria-pressed="false"><i class="ico play"></i><span>Glide</span></button>
+      <button id="send" type="button"><i class="ico send"></i><span>Send</span></button>
       <button id="signoff" type="button"><i class="ico check"></i><span>Sign off</span></button>
       <button id="exit" type="button"><i class="ico cross"></i><span>Exit</span></button>
     </nav>
@@ -145,6 +146,20 @@
     <button id="explainer-aside" class="explainer-aside" type="button">Carry on, I will ask someone</button>
   </dialog>
 
+  <!-- A certificate of reading, opened from its own link -->
+  <main id="cert" class="cert" hidden>
+    <section class="cert-card">
+      <p class="label cert-kind">Certificate of reading</p>
+      <h1 id="cert-name"></h1>
+      <p id="cert-line" class="claim"></p>
+      <p id="cert-title" class="cert-title"></p>
+      <ul id="cert-facts" class="cert-facts"></ul>
+      <p id="cert-seal" class="cert-seal"></p>
+      <p id="cert-print" class="fineprint"></p>
+      <a class="ghost cert-link" href="/">Read a document yourself</a>
+    </section>
+  </main>
+
   <dialog id="sheet" class="sheet">
     <button id="sheet-close" class="ghost sheet-close" type="button" aria-label="Back to the document">Back</button>
     <h2>Sign off</h2>
@@ -155,8 +170,25 @@
       <button id="confirm" class="primary" type="button" disabled>Sign off</button>
     </div>
     <p id="done" class="done" hidden></p>
+    <div id="cert-actions" class="cert-actions" hidden>
+      <button id="cert-send" class="primary" type="button">Send the certificate</button>
+      <a id="cert-open" class="ghost cert-link" target="_blank" rel="noopener">Open the certificate</a>
+      <p id="cert-note" class="sheet-red" aria-live="polite"></p>
+    </div>
   </dialog>
 
-  <script src="app.js"></script>
+  <dialog id="sender" class="sheet">
+    <button class="ghost sheet-close dialog-close" type="button">Back</button>
+    <h2>Send for review</h2>
+    <p class="sheet-red">Send this document, already marked, to someone who has to read it. They confirm each red passage, answer the questions and sign. Then they send you back a certificate.</p>
+    <label class="field">Your name <em>shown to the reader</em>
+      <input id="sender-name" class="input" type="text" autocomplete="name" placeholder="e.g. Ana Pérez">
+    </label>
+    <button id="sender-go" class="primary sender-go" type="button">Create the link</button>
+    <p id="sender-note" class="sheet-red sender-note" aria-live="polite"></p>
+    <p class="fineprint">The document travels inside the link itself. Glasspaper does not keep a copy, so anyone who has the link can read the document.</p>
+  </dialog>
+
+  <script src="/app.js"></script>
 </body>
 </html>
