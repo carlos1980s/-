@@ -194,7 +194,7 @@ let paras = [];
 let bulletproof = false;
 
 // The page lies at a fixed 25 degrees and a fixed size.
-$("exit").addEventListener("click", () => {
+onTap($("exit"), () => {
   setGlide(false);
   $("form").reset();
   setFile();
@@ -677,7 +677,8 @@ function render({ title, paragraphs, highlights, questions = [] }, withSignOff) 
 
 
 // ---- Send a document for review ----------------------------------------------
-$("send").addEventListener("click", () => { setGlide(false); $("sender-note").textContent = ""; $("sender").showModal(); });
+// onTap, like the other bar buttons: a press that closed a panel above the bar must not also press the bar.
+onTap($("send"), () => { setGlide(false); $("sender-note").textContent = ""; $("sender").showModal(); });
 $("sender-go").addEventListener("click", async () => {
   const note = $("sender-note"), by = $("sender-name").value.trim();
   if (!current) return;
